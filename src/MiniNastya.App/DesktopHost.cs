@@ -26,7 +26,6 @@ internal sealed class DesktopHost : IDisposable
     private bool refreshPosted;
     private bool disposed;
     private AnimationPreview? preview;
-    private PhysicsPreview? physicsPreview;
     private string? resourceError;
 
     internal DesktopHost(CharacterPack pack, Action shutdown)
@@ -73,7 +72,7 @@ internal sealed class DesktopHost : IDisposable
             return;
         }
 
-        layer.Show(target.WorkArea, desktop.ReadDpi(target, layer.Handle), topmost);
+        layer.Show(target.WorkArea, desktop.ReadDpi(target, layer.Handle), topmost, target.Device);
     }
 
     private void QueueRefresh()
@@ -109,7 +108,6 @@ internal sealed class DesktopHost : IDisposable
             case WmWtsSessionChange when wParam is 7 or 8: // WTS_SESSION_LOCK / WTS_SESSION_UNLOCK
                 locked = wParam == 7;
                 preview?.SetSystemPaused(locked || suspended);
-                physicsPreview?.SetSystemPaused(locked || suspended);
                 if (locked)
                     layer.Hide();
                 else
@@ -118,7 +116,6 @@ internal sealed class DesktopHost : IDisposable
             case WmPowerBroadcast when wParam is 4 or 7 or 18: // Suspend and resume notifications.
                 suspended = wParam == 4;
                 preview?.SetSystemPaused(locked || suspended);
-                physicsPreview?.SetSystemPaused(locked || suspended);
                 if (suspended)
                     layer.Hide();
                 else
@@ -171,14 +168,19 @@ internal sealed class DesktopHost : IDisposable
         }
     }
 
-    internal void ShowPreview()
+    internal void ShowPreview(bool showPhysics = false)
     {
         if (preview is null)
         {
             preview = new AnimationPreview(pack, frames, resourceError);
             preview.Closed += (_, _) => preview = null;
+            preview.SetSystemPaused(locked || suspended);
+            if (showPhysics)
+                preview.SelectPhysics();
             preview.Show();
         }
+        else if (showPhysics)
+            preview.SelectPhysics();
         preview.Activate();
     }
 
@@ -189,17 +191,7 @@ internal sealed class DesktopHost : IDisposable
         preview?.ShowResourceError(error);
     }
 
-    internal void ShowPhysics()
-    {
-        if (physicsPreview is null)
-        {
-            physicsPreview = new PhysicsPreview(pack, frames);
-            physicsPreview.SetSystemPaused(locked || suspended);
-            physicsPreview.Closed += (_, _) => physicsPreview = null;
-            physicsPreview.Show();
-        }
-        physicsPreview.Activate();
-    }
+    internal void ShowPhysics() => ShowPreview(showPhysics: true);
 
     public void Dispose()
     {
@@ -207,7 +199,6 @@ internal sealed class DesktopHost : IDisposable
             return;
         disposed = true;
         preview?.Close();
-        physicsPreview?.Close();
         tray.Dispose();
         if (sessionRegistered)
             WTSUnRegisterSessionNotification(messageHandle);

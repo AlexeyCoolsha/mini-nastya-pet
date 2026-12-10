@@ -39,16 +39,52 @@ internal sealed record AnimationClip(
 }
 
 internal readonly record struct PoseTransform(AnimationFrame Frame, Point Target, double Scale, bool Mirror = false,
-    string Support = "Ground")
+    string Support = "Ground", double Angle = 0)
 {
     internal Point Map(Point local)
+    {
+        var point = MapUnrotated(local);
+        if (Angle == 0)
+            return point;
+        var (sin, cos) = Math.SinCos(Angle);
+        var x = point.X - Target.X;
+        var y = point.Y - Target.Y;
+        return Target + new Vector(x * cos - y * sin, x * sin + y * cos);
+    }
+
+    private Point MapUnrotated(Point local)
     {
         var offset = new Vector(Frame.RenderOffset.X, Frame.RenderOffset.Y);
         var delta = (local + offset) - (Frame.Anchor(Support) + offset);
         return Target + new Vector(Mirror ? -delta.X : delta.X, delta.Y) * Scale;
     }
 
-    internal Rect Bounds => new(Map(new Point()), Map(new Point(Frame.Image.Region.Width, Frame.Image.Region.Height)));
+    internal Rect UnrotatedBounds => new(MapUnrotated(new Point()),
+        MapUnrotated(new Point(Frame.Image.Region.Width, Frame.Image.Region.Height)));
+
+    internal Rect Bounds
+    {
+        get
+        {
+            if (Angle == 0)
+                return UnrotatedBounds;
+            var width = Frame.Image.Region.Width;
+            var height = Frame.Image.Region.Height;
+            var bounds = new Rect(Map(new Point()), Map(new Point(width, height)));
+            bounds.Union(Map(new Point(width, 0)));
+            bounds.Union(Map(new Point(0, height)));
+            return bounds;
+        }
+    }
+
+    internal Point Unmap(Point world)
+    {
+        var (sin, cos) = Math.SinCos(Angle);
+        var delta = world - Target;
+        var x = delta.X * cos + delta.Y * sin;
+        var y = -delta.X * sin + delta.Y * cos;
+        return Frame.Anchor(Support) + new Vector((Mirror ? -x : x) / Scale, y / Scale);
+    }
 
     internal string AnchorLabel(string name) => (Mirror, name) switch
     {

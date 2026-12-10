@@ -11,16 +11,23 @@ internal static class NativeMethods
     internal const int WsExLayered = 0x00080000;
     internal const int WsExNoActivate = 0x08000000;
     internal const int WmClose = 0x0010;
+    internal const int WmCancelMode = 0x001F;
     internal const int WmSettingChange = 0x001A;
     internal const int WmMouseActivate = 0x0021;
     internal const int WmContextMenu = 0x007B;
     internal const int WmDisplayChange = 0x007E;
+    internal const int WmMouseMove = 0x0200;
+    internal const int WmLButtonDown = 0x0201;
     internal const int WmLButtonUp = 0x0202;
     internal const int WmRButtonUp = 0x0205;
+    internal const int WmCaptureChanged = 0x0215;
     internal const int WmPowerBroadcast = 0x0218;
     internal const int WmWtsSessionChange = 0x02B1;
     internal const int WmDpiChanged = 0x02E0;
     internal const int SpiSetWorkArea = 0x002F;
+    internal const int SmSwapButton = 23;
+    internal const int VkLeftButton = 0x01;
+    internal const int VkRightButton = 0x02;
     internal const int MaNoActivate = 3;
     internal const int SwHide = 0;
     internal const int SwShowNoActivate = 4;
@@ -194,6 +201,24 @@ internal static class NativeMethods
 
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern bool GetCursorPos(out Point point);
+
+    [DllImport("user32.dll")]
+    internal static extern nint SetCapture(nint window);
+
+    [DllImport("user32.dll")]
+    internal static extern nint GetCapture();
+
+    [DllImport("user32.dll")]
+    internal static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    internal static extern short GetAsyncKeyState(int key);
+
+    [DllImport("user32.dll")]
+    internal static extern int GetSystemMetrics(int index);
+
+    [DllImport("user32.dll")]
+    internal static extern nint GetForegroundWindow();
 
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern nint CreatePopupMenu();

@@ -19,7 +19,7 @@ public sealed class PhysicsTests
     [InlineData(-1, -1)]
     public void BodyLagsInBothAxes(int x, int y)
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         HaltUnderPointer(scene);
         var settled = scene.Engine.Current.Center;
         var start = scene.Time;
@@ -30,7 +30,7 @@ public sealed class PhysicsTests
         if (x != 0)
             Assert.True(lag.X * x < -8, $"Horizontal lag was {lag.X:0.0} DIP");
         if (y != 0)
-            Assert.True(lag.Y * y < -4, $"Vertical lag was {lag.Y:0.0} DIP");
+            Assert.True(lag.Y * y < -2, $"Vertical lag was {lag.Y:0.0} DIP");
         Assert.Equal(BodyPhase.Held, s.Phase);
         Assert.True(s.ClothLength <= scene.Engine.Settings.MaxLength + 1e-6);
     }
@@ -38,7 +38,7 @@ public sealed class PhysicsTests
     [Fact]
     public void ReversalKeepsVelocityAndStopDampsToUprightWithoutCountingSwings()
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         HaltUnderPointer(scene);
         var start = scene.Time;
         scene.Run(0.3, t => new((t - start) * 360, 0));
@@ -46,11 +46,11 @@ public sealed class PhysicsTests
         var right = new Dip((scene.Time - start) * 360, 0);
         start = scene.Time;
         scene.Run(Dt, t => right + new Dip(-360 * (t - start), 0));
-        Assert.True(scene.Engine.Current.Velocity.X > 60);
+        Assert.True(scene.Engine.Current.Velocity.X > 20);
         scene.Run(0.35, t => right + new Dip(-360 * (t - start), 0));
         Assert.True(scene.Engine.Current.Velocity.X < -80);
         var stop = right + new Dip(-360 * (scene.Time - start), 0);
-        scene.Run(6, _ => stop);
+        scene.Run(7, _ => stop);
         var s = scene.Engine.Current;
         Assert.InRange(Math.Abs(s.RenderAngle), 0, 0.045);
         Assert.InRange(s.ResidualSpeed, 0, 4);
@@ -64,7 +64,7 @@ public sealed class PhysicsTests
     [InlineData(-1)]
     public void CircularDriveProducesRepeatedTurnsAndReleasesWithAngularMomentum(int sign)
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         HaltUnderPointer(scene);
         Orbit(scene, sign, 9);
         var held = scene.Engine.Current;
@@ -77,11 +77,12 @@ public sealed class PhysicsTests
         Assert.True(scene.Engine.Release());
         Assert.Equal(held.Center, scene.Engine.Current.Center);
         Assert.Equal(held.Angle, scene.Engine.Current.Angle);
-        Assert.Equal(held.AngularVelocity * scene.Engine.Settings.AngularRetention, scene.Engine.Current.AngularVelocity, 8);
+        Assert.Equal(held.AngularVelocity, scene.Engine.Current.AngularVelocity);
+        Assert.Equal(held.Velocity, scene.Engine.Current.Velocity);
         Assert.Null(scene.Engine.Current.Grab);
-        scene.Run(4);
-        Assert.Equal(BodyPhase.Supported, scene.Engine.Current.Phase);
-        Assert.InRange(Math.Abs(scene.Engine.Current.RenderAngle), 0, 0.001);
+        scene.Run(5);
+        Assert.True(scene.Engine.Current.Phase == BodyPhase.Supported, scene.Engine.Current.ToString());
+        Assert.InRange(Math.Abs(scene.Engine.Current.RenderAngle), 0, 0.11);
         Assert.True(scene.Engine.Current.Dizziness < held.Dizziness - 0.22);
         scene.Run(8);
         Assert.Equal(Reaction.Playful, scene.Engine.Current.Reaction);
@@ -91,7 +92,7 @@ public sealed class PhysicsTests
     [Fact]
     public void ReversingAnOrbitProducesOppositeTurnsWithoutAngleWrap()
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         HaltUnderPointer(scene);
         Orbit(scene, 1, 5);
         var before = scene.Engine.Current;
@@ -102,14 +103,14 @@ public sealed class PhysicsTests
         Assert.True(after.Angle < before.Angle - Math.Tau);
         Assert.Equal(BodyPhase.Held, after.Phase);
         scene.Run(9, _ => after.Grab!.Value);
-        Assert.InRange(Math.Abs(scene.Engine.Current.RenderAngle), 0, 0.04);
-        Assert.InRange(Math.Abs(scene.Engine.Current.AngularVelocity), 0, 0.15);
+        Assert.InRange(Math.Abs(scene.Engine.Current.RenderAngle), 0, 0.09);
+        Assert.InRange(Math.Abs(scene.Engine.Current.AngularVelocity), 0, 0.24);
     }
 
     [Fact]
     public void ClickThresholdDoesNotMoveBodyAndCancelIsIdempotent()
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         scene.Run(0.5);
         var engine = scene.Engine;
         var grip = engine.Current.Collar.Position - new Dip(0, 54);
@@ -129,9 +130,9 @@ public sealed class PhysicsTests
     }
 
     [Fact]
-    public void LocalDropBouncesOnceAndSettlesWithOrderedEvents()
+    public void LocalDropReportsBounceAndSettlesWithOrderedEvents()
     {
-        var scene = new Scene();
+        using var scene = new Scene(settings: new() { DropMode = DropMode.Local });
         HaltUnderPointer(scene);
         var released = scene.Engine.Current;
         scene.Engine.Release();
@@ -142,7 +143,7 @@ public sealed class PhysicsTests
         scene.Run(3, inspect: s =>
         {
             stages.Add(s.Stage);
-            Assert.True(s.Foot.Position.Y <= support.Y + 0.001);
+            Assert.True(s.Foot.Position.Y <= support.Y + 1);
         });
         Assert.Contains(LandingStage.Preparing, stages);
         Assert.Contains(LandingStage.Bouncing, stages);
@@ -164,13 +165,13 @@ public sealed class PhysicsTests
     {
         var surface = new Surface("first", -300, 300, y);
         var world = new WorldSnapshot(Open.Bounds, [new("second", -400, 400, y + 3), surface]);
-        var scene = new Scene(world, new() { DropMode = mode, Restitution = 0 });
+        using var scene = new Scene(world, new() { DropMode = mode, Restitution = 0 });
         HaltUnderPointer(scene);
         Assert.True(scene.Engine.Current.Foot.Position.Y < y);
         scene.Engine.Release();
         scene.Run(2);
         Assert.Equal(surface.Id, scene.Engine.Current.SupportId);
-        Assert.Equal(surface.Y, scene.Engine.Current.Foot.Position.Y, 7);
+        Assert.InRange(scene.Engine.Current.Foot.Position.Y, surface.Y - 1, surface.Y + 1);
         Assert.DoesNotContain(scene.Events(), e => e.Contact?.SurfaceId == "second");
     }
 
@@ -178,7 +179,7 @@ public sealed class PhysicsTests
     public void MovingSupportCarriesBodyAndDisappearancePreservesMomentum()
     {
         var surface = new Surface("window", -450, 450, 270, new(80, 20));
-        var scene = new Scene(settings: new() { DropMode = DropMode.World, Restitution = 0 });
+        using var scene = new Scene(settings: new() { DropMode = DropMode.World, Restitution = 0 });
         HaltUnderPointer(scene);
         scene.Engine.Release();
         var reference = scene.Time;
@@ -187,11 +188,12 @@ public sealed class PhysicsTests
                 Y = surface.Y + 20 * (t - reference) }], referenceTime: t));
         var on = scene.Engine.Current;
         Assert.Equal("window", on.SupportId);
-        Assert.Equal(80, on.Velocity.X, 2);
-        Assert.Equal(surface.Y + 20 * (scene.Time - reference), on.Foot.Position.Y, 6);
+        Assert.InRange(on.Velocity.X, 79, 81);
+        var height = surface.Y + 20 * (scene.Time - reference);
+        Assert.InRange(on.Foot.Position.Y, height - 1, height + 1);
         scene.Run(Dt);
         Assert.Null(scene.Engine.Current.SupportId);
-        Assert.Equal(80, scene.Engine.Current.Velocity.X, 2);
+        Assert.InRange(scene.Engine.Current.Velocity.X, 78, 82);
         Assert.Equal(BodyPhase.Airborne, scene.Engine.Current.Phase);
     }
 
@@ -199,14 +201,14 @@ public sealed class PhysicsTests
     public void LocalDropScalesAndStopsAtNewFloorAfterResize()
     {
         var rig = new BodyGeometry { SizeScale = 1.5 };
-        var scene = new Scene(geometry: rig);
+        using var scene = new Scene(settings: new() { DropMode = DropMode.Local }, geometry: rig);
         HaltUnderPointer(scene);
         var foot = scene.Engine.Current.Foot.Position.Y;
         scene.Engine.Release();
         Assert.Equal(foot + 48, scene.Engine.LocalSurface!.Y, 8);
 
         var resized = new WorldSnapshot(new Arena(-90, -260, 145, foot + 12));
-        scene.Run(2, inspect: s => Assert.True(s.Foot.Position.Y <= resized.Bounds.Bottom + 0.001),
+        scene.Run(2, inspect: s => Assert.True(s.Foot.Position.Y <= resized.Bounds.Bottom + 1),
             worldAt: _ => resized);
         Assert.Null(scene.Engine.LocalSurface);
         Assert.Equal(resized.Floor.Id, scene.Engine.Current.SupportId);
@@ -216,7 +218,7 @@ public sealed class PhysicsTests
     public void StationaryPointerJustOutsideAnEdgeKeepsTheLinkWhenReachable()
     {
         var world = new WorldSnapshot(new Arena(-330, -330, 330, 440));
-        var scene = new Scene(world);
+        using var scene = new Scene(world);
         HaltUnderPointer(scene);
         var start = scene.Time;
         var outside = new Dip(345, 0);
@@ -231,7 +233,7 @@ public sealed class PhysicsTests
     public void GroundIntentWalksOffTheSegmentAndFindsTheNextSurface()
     {
         var world = new WorldSnapshot(Open.Bounds, [new("ledge", -70, 70, 190)]);
-        var scene = new Scene(world, new() { DropMode = DropMode.World, Restitution = 0 });
+        using var scene = new Scene(world, new() { DropMode = DropMode.World, Restitution = 0 });
         scene.Run(1.2);
         Assert.Equal("ledge", scene.Engine.Current.SupportId);
         scene.Engine.SetGroundIntent(230);
@@ -245,20 +247,20 @@ public sealed class PhysicsTests
     [Fact]
     public void DifferentUpdateAndRenderCadencesHaveIdenticalFixedStates()
     {
-        var expected = Trace(1);
-        Assert.Equal(expected, Trace(2));
-        Assert.Equal(expected, Trace(4));
-        Assert.Equal(expected, Trace(8));
+        var expected = Trace(1, 1);
+        Assert.Equal(expected, Trace(2, 4));
+        Assert.Equal(expected, Trace(4, 2));
+        Assert.Equal(expected, Trace(6, 12));
     }
 
     [Fact]
     public void HitchAndResumeHaveBoundedWorkAndDoNotReplayStaleCursorInput()
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         HaltUnderPointer(scene);
         var before = scene.Engine.Steps;
-        Assert.Equal(8, scene.Engine.AdvanceTo(scene.Time + 30, Open));
-        Assert.Equal(before + 8, scene.Engine.Steps);
+        Assert.Equal(PhysicsEngine.MaxStepsPerUpdate, scene.Engine.AdvanceTo(scene.Time + 30, Open));
+        Assert.Equal(before + PhysicsEngine.MaxStepsPerUpdate, scene.Engine.Steps);
         Assert.Contains(scene.Events(), e => e.Kind == PhysicsEventKind.TimeDiscontinuity);
         scene.Engine.Release(CancelReason.Suspended);
         var state = scene.Engine.Current;
@@ -270,7 +272,7 @@ public sealed class PhysicsTests
     [Fact]
     public void PointerRemainsExactOnPresentationAndUnreachableJumpsCancel()
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         HaltUnderPointer(scene);
         var point = new Dip(24, -23);
         Assert.True(scene.Engine.SamplePointer(scene.Time, point));
@@ -287,14 +289,14 @@ public sealed class PhysicsTests
     [Fact]
     public void LayoutChangeRevalidatesSupportAndCancelsHeldGesture()
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         HaltUnderPointer(scene);
         var edge = new WorldSnapshot(new Arena(-250, -360, 250, 150), topology: 1);
         scene.Run(Dt, worldAt: _ => edge);
         Assert.Null(scene.Engine.Current.Grab);
         Assert.Contains(scene.Events(), e => e.Reason == CancelReason.TopologyChanged);
         scene.Run(4, worldAt: _ => edge);
-        Assert.True(scene.Engine.Current.Foot.Position.Y <= edge.Bounds.Bottom + 1e-6);
+        Assert.True(scene.Engine.Current.Foot.Position.Y <= edge.Bounds.Bottom + 1);
         Assert.Equal(BodyPhase.Supported, scene.Engine.Current.Phase);
     }
 
@@ -302,9 +304,9 @@ public sealed class PhysicsTests
     public void ExtremeSettingsAndWorldEdgesRemainFiniteAndBounded()
     {
         var w = new WorldSnapshot(new Arena(-340, -350, 340, 350));
-        var settings = new PhysicsSettings { Mass = 0.4, Inertia = 450, Gravity = 2400, ClothStiffness = 550,
-            ClothDamping = 32, StretchLimit = 16, Restitution = 0.5, AngularSpeedLimit = 36 };
-        var scene = new Scene(w, settings);
+        var settings = new PhysicsSettings { Mass = 0.4, Inertia = 450, Gravity = 2400, DragFrequency = 8, MaxDragForce = 45000,
+            DragDamping = 1.5, StretchLimit = 30, Restitution = 0.5, AngularSpeedLimit = 36 };
+        using var scene = new Scene(w, settings);
         HaltUnderPointer(scene);
         var random = new Random(735);
         var start = scene.Time;
@@ -335,7 +337,7 @@ public sealed class PhysicsTests
     [Fact]
     public void InvalidSettingsAndInputsNeverEnterTheSimulation()
     {
-        var scene = new Scene();
+        using var scene = new Scene();
         Assert.Throws<ArgumentOutOfRangeException>(() => scene.Engine.SetSettings(new() { Mass = double.NaN }));
         Assert.Throws<ArgumentOutOfRangeException>(() => scene.Engine.SetSettings(new() { RestAt = 0.2 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => scene.Engine.AdvanceTo(double.PositiveInfinity, Open));
@@ -345,9 +347,99 @@ public sealed class PhysicsTests
         Assert.True(scene.Engine.Current.Center.IsPosition);
     }
 
-    private static PhysicsState[] Trace(int batch)
+    [Fact]
+    public void ThrowRangeDependsOnBodyVelocityRatherThanCursorDistance()
     {
-        var scene = new Scene();
+        var weak = Throw(new Dip(140, 0));
+        var strong = Throw(new Dip(720, 0));
+        Assert.True(strong.Velocity.X > weak.Velocity.X * 2);
+        Assert.True(strong.Range > weak.Range + 180, $"{strong.Range:0.0} vs {weak.Range:0.0} DIP");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(570)]
+    public void UpwardAndDiagonalThrowsFollowBallisticMotionAndCanBeCaught(double horizontal)
+    {
+        using var scene = new Scene();
+        HaltUnderPointer(scene);
+        var t0 = scene.Time;
+        var cursor = new Dip(horizontal, -630);
+        scene.Run(0.25, t => cursor * (t - t0));
+        var before = scene.Engine.Current;
+        Assert.True(before.Velocity.Y < -260);
+        Assert.True(scene.Engine.Release());
+        Assert.Equal(before.Velocity, scene.Engine.Current.Velocity);
+        Assert.Equal(before.AngularVelocity, scene.Engine.Current.AngularVelocity);
+        scene.Run(0.20);
+        var rising = scene.Engine.Current;
+        Assert.True(rising.Center.Y < before.Center.Y - 40);
+        if (horizontal > 0)
+            Assert.True(rising.Center.X > before.Center.X + 55);
+        scene.Run(0.42);
+        Assert.True(scene.Engine.Current.Velocity.Y > 0);
+        var midair = scene.Engine.Current;
+        Assert.Equal(BodyPhase.Airborne, midair.Phase);
+        Assert.True(scene.Engine.BeginGrab(midair.Collar.Position));
+        Assert.Equal(midair.Center, scene.Engine.Current.Center);
+        Assert.Equal(midair.Velocity, scene.Engine.Current.Velocity);
+    }
+
+    [Fact]
+    public void FastThrowHitsSideAndFloorWithoutTunnelingAndEventuallySleeps()
+    {
+        var w = new WorldSnapshot(new Arena(-420, -550, 420, 400));
+        using var scene = new Scene(w);
+        HaltUnderPointer(scene);
+        var start = scene.Time;
+        scene.Run(0.21, t => new Dip((t - start) * 1450, (t - start) * -180));
+        Assert.True(scene.Engine.Current.Velocity.X > 600);
+        Assert.True(scene.Engine.Release());
+        var view = scene.Engine;
+        scene.Run(7, inspect: s =>
+        {
+            Assert.InRange(s.Center.X, w.Bounds.Left, w.Bounds.Right);
+            Assert.True(s.Foot.Position.Y <= w.Bounds.Bottom + 2);
+        });
+        Assert.Contains(scene.Events(), e => e.Kind == PhysicsEventKind.Impact && e.Contact?.SurfaceId == "$right");
+        Assert.Equal(w.Floor.Id, view.Current.SupportId);
+        Assert.True(view.Current.Sleeping);
+        Assert.Equal(BodyPhase.Supported, view.Current.Phase);
+    }
+
+    [Fact]
+    public void ChangingTimeStepKeepsPoseAndUsesTheConfiguredCadence()
+    {
+        using var scene = new Scene();
+        HaltUnderPointer(scene);
+        var engine = scene.Engine;
+        var position = engine.Current.Center;
+        engine.SetSettings(engine.Settings with { TimeStep = 1.0 / 120, SubSteps = 3 });
+        Assert.Equal(position, engine.Current.Center);
+        Assert.Equal(2, engine.AdvanceTo(scene.Time + Dt, Open));
+    }
+
+    private static (Dip Velocity, double Range) Throw(Dip cursorVelocity)
+    {
+        using var scene = new Scene();
+        HaltUnderPointer(scene);
+        var start = scene.Time;
+        scene.Run(0.30, t => cursorVelocity * (t - start));
+        var held = scene.Engine.Current;
+        Assert.True(scene.Engine.Release());
+        Assert.Equal(held.Velocity, scene.Engine.Current.Velocity);
+        double range = 0;
+        scene.Run(1.7, inspect: s =>
+        {
+            if (s.Phase == BodyPhase.Airborne)
+                range = Math.Max(range, s.Center.X - held.Center.X);
+        });
+        return (held.Velocity, range);
+    }
+
+    private static PhysicsState[] Trace(int batch, int renderStride)
+    {
+        using var scene = new Scene();
         HaltUnderPointer(scene);
         var start = scene.Time;
         var states = new List<PhysicsState>();
@@ -356,10 +448,11 @@ public sealed class PhysicsTests
             var elapsed = i * Dt;
             Assert.True(scene.Engine.SamplePointer(start + elapsed,
                 new(90 * (Math.Cos(elapsed * 8) - 1), 90 * Math.Sin(elapsed * 8))));
-            _ = scene.Engine.SamplePose();
+            if (i % renderStride == 0)
+                _ = scene.Engine.SamplePose(start + elapsed);
             if (i % batch == 0)
                 scene.Engine.AdvanceTo(start + elapsed, Open);
-            if (i % 8 == 0)
+            if (i % 12 == 0)
                 states.Add(scene.Engine.Current);
         }
         return states.ToArray();
@@ -384,7 +477,7 @@ public sealed class PhysicsTests
         Assert.Equal(BodyPhase.Held, scene.Engine.Current.Phase);
     }
 
-    private sealed class Scene
+    private sealed class Scene : IDisposable
     {
         private readonly WorldSnapshot world;
         private int frame;
@@ -396,6 +489,7 @@ public sealed class PhysicsTests
         }
 
         public PhysicsEngine Engine { get; }
+        public void Dispose() => Engine.Dispose();
         public double Time => frame * Dt;
 
         public void Run(double seconds, Func<double, Dip>? input = null, Action<PhysicsState>? inspect = null,

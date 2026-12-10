@@ -157,6 +157,29 @@ public sealed class PlaybackTests
         }
     }
 
+    [Theory]
+    [InlineData(false, 0.73, 1.0)]
+    [InlineData(true, 3.141592653589793, 1.5)]
+    [InlineData(false, 13.41, 2.0)]
+    public void RotatedAndMirroredPosePreservesRegistrationAndInvertsHitTesting(bool mirror, double angle, double scale)
+    {
+        var frame = Frame(40);
+        var center = new Point(-160, 87);
+        var pose = new PoseTransform(frame, center, scale, mirror, "CenterOfMass", angle);
+        Assert.Equal(center, pose.Map(frame.Anchor("CenterOfMass")));
+        var px = new Point(40, 100);
+        Assert.InRange((pose.Unmap(pose.Map(px)) - px).Length, 0, 1e-8);
+        var first = frame.Anchor("LeftHandAnchor");
+        var second = frame.Anchor("RightHandAnchor");
+        Assert.Equal((first - second).Length * scale, (pose.Map(first) - pose.Map(second)).Length, 8);
+        foreach (var corner in new[] { new Point(0, 0), new Point(0, 310), new Point(220, 0), new Point(220, 310) })
+        {
+            var point = pose.Map(corner);
+            Assert.InRange(point.X, pose.Bounds.Left - 1e-8, pose.Bounds.Right + 1e-8);
+            Assert.InRange(point.Y, pose.Bounds.Top - 1e-8, pose.Bounds.Bottom + 1e-8);
+        }
+    }
+
     private static AnimationClip Clip(string id, bool loop, params AnimationFrame[] frames) =>
         new(id, loop, 0, InterruptPolicy.Restart, false, null, [], frames);
 

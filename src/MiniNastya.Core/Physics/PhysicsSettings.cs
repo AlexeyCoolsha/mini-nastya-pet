@@ -4,21 +4,25 @@ public enum DropMode { Local, World }
 
 public sealed record PhysicsSettings
 {
+    public const double DefaultStep = 1.0 / 60;
+
     public double Mass { get; init; } = 1;
     public double Inertia { get; init; } = 1250;
     public double Gravity { get; init; } = 1350;
-    public double ClothStiffness { get; init; } = 260;
-    public double ClothDamping { get; init; } = 11;
-    public double RestLength { get; init; } = 49;
-    public double StretchLimit { get; init; } = 54;
-    public double AngularDamping { get; init; } = 2.1;
+    public double LinearDamping { get; init; } = 0.28;
+    public double AngularDamping { get; init; } = 1.80;
+    public double DragFrequency { get; init; } = 4;
+    public double DragDamping { get; init; } = 0.72;
+    public double MaxDragForce { get; init; } = 22_000;
+    public double RestLength { get; init; } = 46;
+    public double StretchLimit { get; init; } = 106;
     public double Friction { get; init; } = 0.65;
     public double Restitution { get; init; } = 0.23;
-    public double LinearRetention { get; init; } = 0.63;
-    public double AngularRetention { get; init; } = 0.73;
     public double LocalDrop { get; init; } = 32;
     public double LinearSpeedLimit { get; init; } = 2500;
-    public double AngularSpeedLimit { get; init; } = 26;
+    public double AngularSpeedLimit { get; init; } = 33;
+    public double TimeStep { get; init; } = DefaultStep;
+    public int SubSteps { get; init; } = 4;
     public double DragThreshold { get; init; } = 6;
     public double DizzinessGain { get; init; } = 0.26;
     public double DizzinessRecovery { get; init; } = 0.12;
@@ -27,7 +31,7 @@ public sealed record PhysicsSettings
     public double DizzyAt { get; init; } = 0.60;
     public double RestAt { get; init; } = 0.80;
     public double ReactionHysteresis { get; init; } = 0.035;
-    public DropMode DropMode { get; init; }
+    public DropMode DropMode { get; init; } = DropMode.World;
     public double MaxLength => RestLength + StretchLimit;
 
     public void Validate()
@@ -35,18 +39,20 @@ public sealed record PhysicsSettings
         Range(Mass, 0.4, 4, nameof(Mass));
         Range(Inertia, 450, 4500, nameof(Inertia));
         Range(Gravity, 200, 2400, nameof(Gravity));
-        Range(ClothStiffness, 100, 550, nameof(ClothStiffness));
-        Range(ClothDamping, 2, 32, nameof(ClothDamping));
-        Range(RestLength, 44, 80, nameof(RestLength));
-        Range(StretchLimit, 16, 95, nameof(StretchLimit));
-        Range(AngularDamping, 0.3, 5, nameof(AngularDamping));
-        Range(Friction, 0.1, 1, nameof(Friction));
-        Range(Restitution, 0, 0.5, nameof(Restitution));
-        Range(LinearRetention, 0.05, 1, nameof(LinearRetention));
-        Range(AngularRetention, 0.05, 1, nameof(AngularRetention));
+        Range(LinearDamping, 0, 3, nameof(LinearDamping));
+        Range(AngularDamping, 0.15, 5, nameof(AngularDamping));
+        Range(DragFrequency, 1.5, 8, nameof(DragFrequency));
+        Range(DragDamping, 0.20, 1.50, nameof(DragDamping));
+        Range(MaxDragForce, 2000, 45000, nameof(MaxDragForce));
+        Range(RestLength, 30, 75, nameof(RestLength));
+        Range(StretchLimit, 30, 150, nameof(StretchLimit));
+        Range(Friction, 0, 1, nameof(Friction));
+        Range(Restitution, 0, 0.6, nameof(Restitution));
         Range(LocalDrop, 15, 50, nameof(LocalDrop));
         Range(LinearSpeedLimit, 500, 3000, nameof(LinearSpeedLimit));
-        Range(AngularSpeedLimit, 8, 36, nameof(AngularSpeedLimit));
+        Range(AngularSpeedLimit, 8, 40, nameof(AngularSpeedLimit));
+        Range(TimeStep, 1.0 / 120, 1.0 / 30, nameof(TimeStep));
+        Range(SubSteps, 2, 8, nameof(SubSteps));
         Range(DragThreshold, 2, 16, nameof(DragThreshold));
         Range(DizzinessGain, 0.05, 0.6, nameof(DizzinessGain));
         Range(DizzinessRecovery, 0.025, 0.5, nameof(DizzinessRecovery));

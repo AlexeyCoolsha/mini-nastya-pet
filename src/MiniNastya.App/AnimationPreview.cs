@@ -5,6 +5,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using MiniNastya.Core.Physics;
 
 namespace MiniNastya.App;
 
@@ -36,6 +37,9 @@ internal sealed class AnimationPreview : Window
     private readonly PreviewCanvas canvas = new();
     private readonly Dictionary<AnimationFrame, AnimationFrame> edits = new();
     private readonly Button play;
+    private readonly TabControl tabs = new();
+    private readonly TabItem physicsTab = new() { Header = "Физика" };
+    private PhysicsPreview? physics;
     private AnimationFrame? editedFrame;
     private bool isPlaying;
     private bool suspended;
@@ -50,8 +54,8 @@ internal sealed class AnimationPreview : Window
         presentation = new FramePresentation(cache, ShowResourceError);
 
         Title = "Mini Nastya — предпросмотр анимаций";
-        Width = 990;
-        Height = 680;
+        Width = 1090;
+        Height = 740;
         MinWidth = 760;
         MinHeight = 580;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -111,7 +115,21 @@ internal sealed class AnimationPreview : Window
         };
         AddDocked(layout, issueBox, Dock.Bottom);
         layout.Children.Add(grid);
-        Content = layout;
+        tabs.Items.Add(new TabItem { Header = "Анимации", Content = layout });
+        tabs.Items.Add(physicsTab);
+        tabs.SelectionChanged += (_, args) =>
+        {
+            if (args.Source == tabs)
+            {
+                if (tabs.SelectedItem == physicsTab && physics is null)
+                {
+                    physics = new PhysicsPreview(pack, cache);
+                    physicsTab.Content = physics;
+                }
+                UpdateClock();
+            }
+        };
+        Content = tabs;
 
         clips.SelectionChanged += (_, _) =>
         {
@@ -133,11 +151,13 @@ internal sealed class AnimationPreview : Window
         mirror.Click += (_, _) => { if (!changingMirror) RenderPose(); };
         follow.Click += (_, _) => player.FollowNext = follow.IsChecked == true;
         StateChanged += (_, _) => UpdateClock();
+        Deactivated += (_, _) => physics?.StopGesture(CancelReason.FocusLost);
         Closed += (_, _) =>
         {
             clock.Dispose();
             canvas.Clear();
             presentation.Dispose();
+            physics?.Dispose();
         };
         clips.SelectedItem = pack.IdleId ?? ids.FirstOrDefault();
         target.SelectedItem = ids.FirstOrDefault(id => id != pack.IdleId);
@@ -153,9 +173,13 @@ internal sealed class AnimationPreview : Window
         UpdateClock();
     }
 
+    internal void SelectPhysics() => tabs.SelectedItem = physicsTab;
+
     private void UpdateClock()
     {
-        if (suspended || WindowState == WindowState.Minimized)
+        var unavailable = suspended || WindowState == WindowState.Minimized;
+        physics?.SetSystemPaused(unavailable || tabs.SelectedItem != physicsTab);
+        if (unavailable || tabs.SelectedItem == physicsTab)
         {
             clock.Stop(preserveElapsed: true);
             canvas.Clear();
@@ -223,7 +247,8 @@ internal sealed class AnimationPreview : Window
 
     private void RenderPose()
     {
-        if (suspended || WindowState == WindowState.Minimized || player.Clip is not { } clip || player.Frame is not { } original)
+        if (suspended || WindowState == WindowState.Minimized || tabs.SelectedItem == physicsTab ||
+            player.Clip is not { } clip || player.Frame is not { } original)
             return;
         if (player.Completed && isPlaying)
             Pause();

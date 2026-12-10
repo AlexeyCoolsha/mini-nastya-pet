@@ -7,7 +7,7 @@ public enum LeanDirection { Neutral, Right, DownRight, Down, DownLeft, Left, UpL
 public enum TensionBand { Light, Medium, Strong }
 public enum PhysicsEventKind
 {
-    GrabStarted, Released, GrabCancelled, PhaseChanged, ContactBegin, Settled, FullTurn, ReactionChanged,
+    GrabStarted, Released, GrabCancelled, PhaseChanged, ContactBegin, Impact, Settled, FullTurn, ReactionChanged,
     TimeDiscontinuity
 }
 public enum CancelReason { None, LostCapture, FocusLost, Suspended, TopologyChanged, PointerDiscontinuity, Unreachable }
@@ -26,7 +26,7 @@ public readonly record struct PhysicsState(
     double Torque, double AngularMomentum, BodyPhase Phase, LandingStage Stage, Dip? Grab, Attachment Collar,
     Attachment Head, Attachment Foot, Attachment Hair, Attachment LeftHand, Attachment RightHand, Dip ClothForce,
     double ClothLength, double Stretch, Contact? Contact, string? SupportId, double Dizziness, Reaction Reaction,
-    long ClockwiseTurns, long CounterclockwiseTurns, int ConsecutiveTurns, PoseSignals Pose)
+    long ClockwiseTurns, long CounterclockwiseTurns, int ConsecutiveTurns, PoseSignals Pose, bool Sleeping)
 {
     public double ResidualSpeed => Velocity.Length;
     public double RenderAngle => Math.IEEERemainder(Angle, Math.Tau);

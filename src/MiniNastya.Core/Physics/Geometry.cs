@@ -99,6 +99,10 @@ public sealed record BodyGeometry
     public Dip RightHand { get; init; } = new(18, 8);
     public double Radius { get; init; } = 15;
     public double SizeScale { get; init; } = 1;
+    public double FootRadius => Math.Min(Radius * 0.45, Foot.Y * 0.2);
+    public Dip CapsuleHeel => Foot - new Dip(0, Radius + FootRadius);
+    public Dip LeftSole => Foot + new Dip(-FootRadius, -FootRadius);
+    public Dip RightSole => Foot + new Dip(FootRadius, -FootRadius);
 
     internal void Validate()
     {
@@ -111,7 +115,11 @@ public sealed record BodyGeometry
     internal Dip Extreme(Dip center, double angle, Dip direction)
     {
         var head = Head.Rotate(angle);
-        var heel = (Foot - new Dip(0, Radius)).Rotate(angle);
-        return center + (Dip.Dot(head, direction) > Dip.Dot(heel, direction) ? head : heel) + direction * Radius;
+        var heel = CapsuleHeel.Rotate(angle);
+        var capsule = (Dip.Dot(head, direction) > Dip.Dot(heel, direction) ? head : heel) + direction * Radius;
+        var left = LeftSole.Rotate(angle);
+        var right = RightSole.Rotate(angle);
+        var soles = (Dip.Dot(left, direction) > Dip.Dot(right, direction) ? left : right) + direction * FootRadius;
+        return center + (Dip.Dot(capsule, direction) > Dip.Dot(soles, direction) ? capsule : soles);
     }
 }
