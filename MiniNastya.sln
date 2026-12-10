@@ -4,6 +4,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniNastya.App", "src\MiniNastya.App\MiniNastya.App.csproj", "{E2C253D8-7B8F-4724-A430-C3FA87139D16}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniNastya.Animation.Tests", "tests\MiniNastya.Animation.Tests\MiniNastya.Animation.Tests.csproj", "{5E130171-FD6B-4EC9-8DD5-5ACEDDDCE7D8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -14,6 +16,10 @@ Global
 		{E2C253D8-7B8F-4724-A430-C3FA87139D16}.Debug|x64.Build.0 = Debug|x64
 		{E2C253D8-7B8F-4724-A430-C3FA87139D16}.Release|x64.ActiveCfg = Release|x64
 		{E2C253D8-7B8F-4724-A430-C3FA87139D16}.Release|x64.Build.0 = Release|x64
+		{5E130171-FD6B-4EC9-8DD5-5ACEDDDCE7D8}.Debug|x64.ActiveCfg = Debug|x64
+		{5E130171-FD6B-4EC9-8DD5-5ACEDDDCE7D8}.Debug|x64.Build.0 = Debug|x64
+		{5E130171-FD6B-4EC9-8DD5-5ACEDDDCE7D8}.Release|x64.ActiveCfg = Release|x64
+		{5E130171-FD6B-4EC9-8DD5-5ACEDDDCE7D8}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

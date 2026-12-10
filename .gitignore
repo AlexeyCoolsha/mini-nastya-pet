@@ -14,4 +14,15 @@
 !/src/MiniNastya.App/NativeMethods.cs
 !/src/MiniNastya.App/NotificationIcon.cs
 !/src/MiniNastya.App/Program.cs
-!/src/MiniNastya.App/TestCharacter.cs
+!/src/MiniNastya.App/AnimationClip.cs
+!/src/MiniNastya.App/AnimationPlayer.cs
+!/src/MiniNastya.App/AnimationClock.cs
+!/src/MiniNastya.App/AnimationPreview.cs
+!/src/MiniNastya.App/CharacterPack.cs
+!/src/MiniNastya.App/FrameCache.cs
+!/src/MiniNastya.App/PngFrames.cs
+!/tests/
+!/tests/MiniNastya.Animation.Tests/
+!/tests/MiniNastya.Animation.Tests/MiniNastya.Animation.Tests.csproj
+!/tests/MiniNastya.Animation.Tests/PlaybackTests.cs
+!/tests/MiniNastya.Animation.Tests/ResourceTests.cs

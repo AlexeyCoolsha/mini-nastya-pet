@@ -10,4 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyTitle>Mini Nastya</AssemblyTitle>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MiniNastya.Animation.Tests" />
+  </ItemGroup>
 </Project>

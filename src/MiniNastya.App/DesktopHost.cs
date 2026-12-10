@@ -12,6 +12,8 @@ internal sealed class DesktopHost : IDisposable
     private readonly HwndSource messages;
     private readonly NotificationIcon tray;
     private readonly Action shutdown;
+    private readonly CharacterPack pack;
+    private readonly FrameCache frames = new();
     private readonly int taskbarCreated;
     private readonly nint messageHandle;
     private readonly bool sessionRegistered;
@@ -23,9 +25,12 @@ internal sealed class DesktopHost : IDisposable
     private bool suspended;
     private bool refreshPosted;
     private bool disposed;
+    private AnimationPreview? preview;
+    private string? resourceError;
 
-    internal DesktopHost(Action shutdown)
+    internal DesktopHost(CharacterPack pack, Action shutdown)
     {
+        this.pack = pack;
         this.shutdown = shutdown;
         taskbarCreated = RegisterWindowMessage("TaskbarCreated");
         if (taskbarCreated == 0)
@@ -42,7 +47,7 @@ internal sealed class DesktopHost : IDisposable
         tray = new NotificationIcon(messageHandle);
         try
         {
-            layer = new CharacterLayer(QueueRefresh);
+            layer = new CharacterLayer(pack, frames, QueueRefresh, ReportResourceError);
             messages.AddHook(ProcessMessage);
             sessionRegistered = WTSRegisterSessionNotification(messageHandle, 0);
             tray.Register();
@@ -61,7 +66,7 @@ internal sealed class DesktopHost : IDisposable
         var target = monitors.FirstOrDefault(monitor => monitor.Device == selectedMonitor) ??
             monitors.FirstOrDefault(monitor => monitor.IsPrimary) ?? monitors.FirstOrDefault();
         selectedMonitor = target?.Device;
-        if (!requestedVisible || locked || suspended || target is null)
+        if (!requestedVisible || locked || suspended || target is null || pack.IdleId is null || resourceError is not null)
         {
             layer.Hide();
             return;
@@ -102,6 +107,7 @@ internal sealed class DesktopHost : IDisposable
                 break;
             case WmWtsSessionChange when wParam is 7 or 8: // WTS_SESSION_LOCK / WTS_SESSION_UNLOCK
                 locked = wParam == 7;
+                preview?.SetSystemPaused(locked || suspended);
                 if (locked)
                     layer.Hide();
                 else
@@ -109,6 +115,7 @@ internal sealed class DesktopHost : IDisposable
                 break;
             case WmPowerBroadcast when wParam is 4 or 7 or 18: // Suspend and resume notifications.
                 suspended = wParam == 4;
+                preview?.SetSystemPaused(locked || suspended);
                 if (suspended)
                     layer.Hide();
                 else
@@ -118,7 +125,8 @@ internal sealed class DesktopHost : IDisposable
                 var notification = (int)lParam & 0xFFFF;
                 if (notification is WmContextMenu or NotificationIcon.Select or NotificationIcon.KeySelect)
                 {
-                    var command = tray.ShowMenu(notification, wParam, requestedVisible, topmost, monitors.Length > 1);
+                    var command = tray.ShowMenu(notification, wParam, requestedVisible, topmost, monitors.Length > 1,
+                        pack.IdleId is not null && resourceError is null);
                     Execute(command);
                 }
                 handled = true;
@@ -144,6 +152,9 @@ internal sealed class DesktopHost : IDisposable
                 selectedMonitor = monitors[(index + 1) % monitors.Length].Device;
                 Refresh();
                 break;
+            case NotificationIcon.Command.Preview:
+                ShowPreview();
+                break;
             case NotificationIcon.Command.Exit:
                 dispatcher.BeginInvoke(() =>
                 {
@@ -154,11 +165,30 @@ internal sealed class DesktopHost : IDisposable
         }
     }
 
+    internal void ShowPreview()
+    {
+        if (preview is null)
+        {
+            preview = new AnimationPreview(pack, frames, resourceError);
+            preview.Closed += (_, _) => preview = null;
+            preview.Show();
+        }
+        preview.Activate();
+    }
+
+    private void ReportResourceError(string error)
+    {
+        resourceError = error;
+        layer.Hide();
+        preview?.ShowResourceError(error);
+    }
+
     public void Dispose()
     {
         if (disposed)
             return;
         disposed = true;
+        preview?.Close();
         tray.Dispose();
         if (sessionRegistered)
             WTSUnRegisterSessionNotification(messageHandle);

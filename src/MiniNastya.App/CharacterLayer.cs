@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using static MiniNastya.App.NativeMethods;
 
@@ -11,19 +13,33 @@ internal sealed class CharacterLayer : IDisposable
     private readonly WindowProcedure procedure;
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
     private readonly nint instance = GetModuleHandle(null);
+    private readonly CharacterPack pack;
+    private readonly AnimationPlayer player;
+    private readonly AnimationClock clock;
+    private readonly FramePresentation presentation;
+    private readonly Action<string> resourceError;
 
     private LayerBitmap? bitmap;
-    private Point position;
+    private Rect workArea;
+    private Rect drawnWorkArea;
+    private uint dpi;
     private uint drawnDpi;
-    private bool smiling;
+    private PoseTransform? drawnPose;
     private bool visible;
     private bool? topmost;
 
     internal nint Handle { get; private set; }
 
-    internal CharacterLayer(Action dpiChanged)
+    internal CharacterLayer(CharacterPack pack, FrameCache cache, Action dpiChanged, Action<string> resourceError)
     {
+        this.pack = pack;
+        this.resourceError = resourceError;
         this.dpiChanged = dpiChanged;
+        player = new AnimationPlayer(pack.RuntimeClips);
+        clock = new AnimationClock(player, () => Draw());
+        presentation = new FramePresentation(cache, resourceError);
+        if (pack.IdleId is { } idle)
+            player.Request(idle, "Старт приложения");
         procedure = ProcessMessage;
         var windowClass = new WindowClass
         {
@@ -48,27 +64,10 @@ internal sealed class CharacterLayer : IDisposable
 
     internal void Show(Rect workArea, uint dpi, bool alwaysOnTop)
     {
-        var changed = bitmap is null || dpi != drawnDpi;
-        if (changed)
-        {
-            var newBitmap = new LayerBitmap(TestCharacter.Render(dpi, smiling));
-            bitmap?.Dispose();
-            bitmap = newBitmap;
-            drawnDpi = dpi;
-        }
-
-        var size = bitmap!.Size;
-        var margin = (int)Math.Round(16 * dpi / 96.0);
-        var origin = new Point(
-            Math.Max(workArea.Left, workArea.Right - margin - size.Width),
-            Math.Max(workArea.Top, workArea.Bottom - margin - size.Height));
-
-        if (!visible || changed || position != origin)
-        {
-            Publish(origin);
-            position = origin;
-        }
-
+        this.workArea = workArea;
+        this.dpi = dpi;
+        if (!Draw())
+            return;
         if (topmost != alwaysOnTop)
         {
             if (!SetWindowPos(Handle, alwaysOnTop ? -1 : -2, 0, 0, 0, 0, SwpNoActivateOrMove))
@@ -81,23 +80,100 @@ internal sealed class CharacterLayer : IDisposable
             ShowWindow(Handle, SwShowNoActivate);
             visible = true;
         }
+        clock.Start();
     }
 
     internal void Hide()
     {
+        clock.Stop(preserveElapsed: true);
+        presentation.Dispose();
+        bitmap?.Dispose();
+        bitmap = null;
+        drawnPose = null;
         if (!visible)
             return;
         ShowWindow(Handle, SwHide);
         visible = false;
     }
 
-    private void Publish(Point origin)
+    private bool Draw()
     {
-        var blend = new BlendFunction { ConstantAlpha = 255, AlphaFormat = AcSrcAlpha };
-        if (!UpdateLayeredWindow(Handle, 0, origin, bitmap!.Size, bitmap.DeviceContext, new Point(0, 0),
-            0, blend, UlwAlpha))
+        if (player.Frame is not { } frame)
+            return false;
+        var scale = dpi / 96.0 / pack.PixelsPerDip;
+        var margin = Math.Round(16 * dpi / 96.0);
+        var idle = pack.Clips[pack.IdleId!].Frames[0];
+        var idleRight = (idle.Image.Region.Width - idle.Ground.X) * scale;
+        var idleBottom = (idle.Image.Region.Height - idle.Ground.Y) * scale;
+        var target = new System.Windows.Point(
+            Math.Max(workArea.Left + idle.Ground.X * scale, workArea.Right - margin - idleRight),
+            Math.Max(workArea.Top + idle.Ground.Y * scale, workArea.Bottom - margin - idleBottom));
+        var pose = new PoseTransform(frame, target + player.GroundOffset * scale, scale);
+        if (drawnPose == pose && drawnDpi == dpi && drawnWorkArea.Equals(workArea))
+            return true;
+
+        try
         {
-            throw Failure(nameof(UpdateLayeredWindow));
+            presentation.Present(frame.Image, pixels => DrawPose(pose, pixels));
+            presentation.Prefetch(player.NextImage);
+        }
+        catch (Exception exception) when (CharacterPack.IsResourceError(exception))
+        {
+            resourceError($"{player.Clip!.Id}/{player.Index + 1}: {exception.Message}");
+            return false;
+        }
+        drawnPose = pose;
+        drawnWorkArea = workArea;
+        drawnDpi = dpi;
+        return true;
+    }
+
+    private void DrawPose(PoseTransform pose, BitmapSource pixels)
+    {
+        var bounds = pose.Bounds;
+        var x = (int)Math.Floor(bounds.Left);
+        var y = (int)Math.Floor(bounds.Top);
+        var width = (int)Math.Ceiling(bounds.Right) - x;
+        var height = (int)Math.Ceiling(bounds.Bottom) - y;
+        // Bound the Windows staging buffer independently of the decoded resource cache.
+        if ((long)width * height > 8 * 1024 * 1024)
+            throw new System.IO.InvalidDataException("Слишком большой кадр для текущего масштаба экрана.");
+        if (bounds.X == x && bounds.Y == y && bounds.Width == pixels.PixelWidth && bounds.Height == pixels.PixelHeight)
+        {
+            PublishPixels(pixels, new Point(x, y));
+            return;
+        }
+        var drawing = new DrawingVisual();
+        using (var context = drawing.RenderOpen())
+            context.DrawImage(pixels, new System.Windows.Rect(bounds.X - x, bounds.Y - y, bounds.Width, bounds.Height));
+        var raster = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        raster.Render(drawing);
+        PublishPixels(raster, new Point(x, y));
+    }
+
+    private void PublishPixels(BitmapSource pixels, Point origin)
+    {
+        var reused = bitmap?.Size.Width == pixels.PixelWidth && bitmap.Size.Height == pixels.PixelHeight;
+        var next = reused ? bitmap! : new LayerBitmap(pixels);
+        var blend = new BlendFunction { ConstantAlpha = 255, AlphaFormat = AcSrcAlpha };
+        try
+        {
+            if (reused)
+                next.CopyFrom(pixels);
+            if (!UpdateLayeredWindow(Handle, 0, origin, next.Size, next.DeviceContext, new Point(0, 0),
+                0, blend, UlwAlpha))
+                throw Failure(nameof(UpdateLayeredWindow));
+        }
+        catch
+        {
+            if (!reused)
+                next.Dispose();
+            throw;
+        }
+        if (!reused)
+        {
+            bitmap?.Dispose();
+            bitmap = next;
         }
     }
 
@@ -126,9 +202,12 @@ internal sealed class CharacterLayer : IDisposable
         if (!visible || Handle == 0)
             return;
 
-        smiling = !smiling;
-        bitmap!.CopyFrom(TestCharacter.Render(drawnDpi, smiling));
-        Publish(position);
+        clock.Sync();
+        if (player.Request("blink", "Клик по персонажу"))
+        {
+            clock.Invalidate();
+            clock.Schedule();
+        }
     }
 
     public void Dispose()
@@ -136,6 +215,8 @@ internal sealed class CharacterLayer : IDisposable
         if (Handle == 0)
             return;
 
+        clock.Dispose();
+        presentation.Dispose();
         DestroyWindow(Handle);
         Handle = 0;
         bitmap?.Dispose();

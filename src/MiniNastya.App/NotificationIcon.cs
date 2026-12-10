@@ -27,7 +27,8 @@ internal sealed class NotificationIcon(nint owner) : IDisposable
         ToggleVisibility = 1,
         ToggleTopmost,
         NextMonitor,
-        Exit
+        Exit,
+        Preview
     }
 
     internal void Register()
@@ -57,7 +58,7 @@ internal sealed class NotificationIcon(nint owner) : IDisposable
             throw new InvalidOperationException("Не удалось включить меню значка Mini Nastya.");
     }
 
-    internal Command ShowMenu(int notification, nint wParam, bool shown, bool topmost, bool multipleMonitors)
+    internal Command ShowMenu(int notification, nint wParam, bool shown, bool topmost, bool multipleMonitors, bool ready)
     {
         var position = MenuPosition(notification, wParam);
         var menu = CreatePopupMenu();
@@ -66,9 +67,10 @@ internal sealed class NotificationIcon(nint owner) : IDisposable
 
         try
         {
-            AddItem(menu, Command.ToggleVisibility, shown ? "Скрыть Настю" : "Показать Настю");
+            AddItem(menu, Command.ToggleVisibility, shown ? "Скрыть Настю" : "Показать Настю", ready ? 0 : MenuDisabled);
             AddItem(menu, Command.ToggleTopmost, "Поверх окон", topmost ? MenuChecked : 0);
             AddItem(menu, Command.NextMonitor, "Следующий монитор", multipleMonitors ? 0 : MenuDisabled);
+            AddItem(menu, Command.Preview, ready ? "Предпросмотр анимаций" : "Предпросмотр и ошибки ресурсов");
             AddItem(menu, 0, null, MenuSeparator);
             AddItem(menu, Command.Exit, "Выход");
 

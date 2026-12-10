@@ -7,7 +7,7 @@ namespace MiniNastya.App;
 internal static class Program
 {
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         using var identity = WindowsIdentity.GetCurrent();
         using var instance = new Mutex(false, $@"Local\MiniNastya.App.{identity.User!.Value}");
@@ -23,9 +23,22 @@ internal static class Program
 
         try
         {
+            string? packPath = null;
+            var preview = false;
+            for (var index = 0; index < args.Length; index++)
+            {
+                if (args[index] == "--preview")
+                    preview = true;
+                else if (args[index] == "--pack" && index + 1 < args.Length)
+                    packPath = args[++index];
+                else
+                    throw new ArgumentException("Поддерживаются параметры --preview и --pack <каталог пакета>.");
+            }
             var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            using var host = new DesktopHost(() => application.Shutdown());
+            using var host = new DesktopHost(CharacterPack.Load(packPath), () => application.Shutdown());
             application.DispatcherUnhandledException += OnUnhandledException;
+            if (preview)
+                host.ShowPreview();
             return application.Run();
         }
         catch (Exception exception)
