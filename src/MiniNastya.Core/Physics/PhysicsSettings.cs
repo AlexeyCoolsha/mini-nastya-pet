@@ -11,7 +11,7 @@ public sealed record PhysicsSettings
     public double ClothDamping { get; init; } = 11;
     public double RestLength { get; init; } = 49;
     public double StretchLimit { get; init; } = 54;
-    public double AngularDamping { get; init; } = 0.95;
+    public double AngularDamping { get; init; } = 2.1;
     public double Friction { get; init; } = 0.65;
     public double Restitution { get; init; } = 0.23;
     public double LinearRetention { get; init; } = 0.63;

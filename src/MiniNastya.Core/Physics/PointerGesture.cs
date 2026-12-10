@@ -10,6 +10,7 @@ public sealed class PointerGesture(PhysicsEngine physics)
     private bool dragging;
 
     public bool IsPressed => pressed;
+    public bool IsDragging => dragging;
 
     public bool Press(Dip position)
     {

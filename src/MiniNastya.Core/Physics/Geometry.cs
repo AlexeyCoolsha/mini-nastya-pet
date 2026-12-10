@@ -80,8 +80,12 @@ public sealed class WorldSnapshot
     public Surface Floor { get; }
     public ReadOnlySpan<Surface> Platforms => platforms;
 
-    internal Surface At(Surface surface, double time) =>
-        surface.Move(Math.Clamp(time - ReferenceTime, -0.25, 0.25));
+    internal Surface At(Surface surface, double time)
+    {
+        var delta = time - ReferenceTime;
+        var position = surface.Move(Math.Clamp(delta, -0.25, 0.25));
+        return delta > 0.25 && position.Velocity != default ? position with { Velocity = default } : position;
+    }
 }
 
 // Rigid, body-local points in DIP relative to the center of mass. Y points down.
@@ -94,10 +98,11 @@ public sealed record BodyGeometry
     public Dip LeftHand { get; init; } = new(-18, 8);
     public Dip RightHand { get; init; } = new(18, 8);
     public double Radius { get; init; } = 15;
+    public double SizeScale { get; init; } = 1;
 
     internal void Validate()
     {
-        if (!(Radius is >= 2 and <= 100) || !(Collar.Length is >= 4 and <= 250) ||
+        if (!(Radius is >= 2 and <= 100) || !(SizeScale is >= 0.25 and <= 3) || !(Collar.Length is >= 4 and <= 250) ||
             !(Head.Length <= 250) || !(Foot.Y >= Radius && Foot.Length <= 250) ||
             !(Hair.Length <= 250) || !(LeftHand.Length <= 250) || !(RightHand.Length <= 250))
             throw new ArgumentOutOfRangeException(nameof(BodyGeometry));

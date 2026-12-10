@@ -29,7 +29,7 @@ internal sealed class PhysicsPreview : Window
     private PhysicsEngine physics;
     private PointerGesture gesture;
     private double now => clock.Elapsed.TotalSeconds;
-    private double lastFrame = -1;
+    private double nextFrame;
     private double lastStats;
     private long stepCount;
     private int frameCount;
@@ -81,6 +81,11 @@ internal sealed class PhysicsPreview : Window
             TextWrapping = TextWrapping.Wrap
         });
         header.Children.Add(note);
+        header.Children.Add(new TextBlock
+        {
+            Text = "Голубой — скорость · розовый — ускорение · жёлтый — натяжение · сиреневый пунктир — локальная опора",
+            TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, FontSize = 12
+        });
         var toolbar = new WrapPanel();
         foreach (var control in new FrameworkElement[] { overlay, platforms, worldDrop,
                      ButtonFor("Вернуть персонажа", ResetBody), ButtonFor("Сбросить параметры", ResetParameters) })
@@ -188,7 +193,7 @@ internal sealed class PhysicsPreview : Window
         if (active)
         {
             physics.ResetClock(now);
-            lastFrame = -1;
+            nextFrame = now;
             lastStats = now;
             stepCount = physics.Steps;
             frameCount = 0;
@@ -212,7 +217,7 @@ internal sealed class PhysicsPreview : Window
             if (change.Kind != PhysicsEventKind.PhaseChanged)
                 lastEvent = change.Reason == CancelReason.None ? change.Kind.ToString() : $"{change.Kind} ({change.Reason})";
         }
-        if (gesture.IsPressed && physics.Current.Phase != BodyPhase.Held && canvas.WasDragging)
+        if (gesture.IsDragging && physics.Current.Phase != BodyPhase.Held)
             StopGesture(CancelReason.Unreachable);
     }
 
@@ -222,10 +227,11 @@ internal sealed class PhysicsPreview : Window
             return;
         compositionTime = render.RenderingTime;
         var time = now;
-        // Allow sub-millisecond cadence error, but publish at most one frame per composition cycle.
-        if (time - lastFrame < 1.0 / 60 - 0.0007)
+        // Keep the 60 Hz publication schedule across early/late composition ticks without replaying missed frames.
+        const double framePeriod = 1.0 / 60;
+        if (time + 0.0005 < nextFrame)
             return;
-        lastFrame = time;
+        nextFrame += Math.Max(1, Math.Floor((time - nextFrame) / framePeriod) + 1) * framePeriod;
         frameCount++;
         Present();
         var elapsed = time - lastStats;
@@ -239,7 +245,7 @@ internal sealed class PhysicsPreview : Window
         ShowMetrics();
     }
 
-    private void Present() => canvas.SetPose(physics.SamplePose(), physics.Current, world, physics.LocalSurface,
+    private void Present() => canvas.SetPose(physics.SamplePose(now), physics.Current, world, physics.LocalSurface,
         overlay.IsChecked == true);
 
     private void ShowMetrics()
@@ -252,7 +258,7 @@ internal sealed class PhysicsPreview : Window
             $"Обороты ↻ {s.ClockwiseTurns} · ↺ {s.CounterclockwiseTurns}\n" +
             $"Головокружение {s.Dizziness:P0} · {s.Reaction}\n" +
             $"Связь {s.ClothLength:0.0} DIP · {s.Stretch:P0}\n" +
-            $"Натяжение {s.ClothForce.Length:0} м·DIP/с²\n".Replace("м·", "ед. массы·") +
+            $"Натяжение {s.ClothForce.Length:0} ед. массы·DIP/с²\n" +
             $"Скорость {s.ResidualSpeed:0} DIP/с\n" +
             $"Опора {s.SupportId ?? "—"}  Удар {s.Contact?.ImpactSpeed ?? 0:0} DIP/с";
     }
@@ -276,11 +282,9 @@ internal sealed class PhysicsPreview : Window
             return;
         var point = ToDip(args.GetPosition(canvas));
         var time = now;
-        if (!canvas.WasDragging)
+        if (!gesture.IsDragging)
             physics.AdvanceTo(time, world);
         var result = gesture.Move(time, point);
-        if (result == GestureResult.GrabStarted)
-            canvas.WasDragging = true;
         if (result == GestureResult.Cancelled)
             EndCapture();
     }
@@ -290,7 +294,7 @@ internal sealed class PhysicsPreview : Window
         if (!gesture.IsPressed)
             return;
         var time = now;
-        if (canvas.WasDragging)
+        if (gesture.IsDragging)
             gesture.Move(time, ToDip(args.GetPosition(canvas)));
         physics.AdvanceTo(time, world);
         if (gesture.Release() == GestureResult.Click)
@@ -307,7 +311,6 @@ internal sealed class PhysicsPreview : Window
 
     private void EndCapture()
     {
-        canvas.WasDragging = false;
         if (canvas.IsMouseCaptured)
             canvas.ReleaseMouseCapture();
     }
@@ -426,8 +429,6 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
     private BitmapSource? pixels;
     private AnimationFrame? frame;
     private double scale;
-
-    internal bool WasDragging { get; set; }
 
     internal void SetArt(AnimationFrame idle, double pixelsToDip, BitmapSource bitmap)
     {

@@ -49,6 +49,12 @@ public sealed class PhysicsEngine
         Settings.Validate();
         center = start;
         ConstrainWalls(includeFloor: true);
+        if (Extreme(Down).Y >= world.Bounds.Bottom - 1e-8)
+        {
+            phase = BodyPhase.Supported;
+            stage = LandingStage.Stable;
+            supportId = world.Floor.Id;
+        }
         Current = Previous = Snapshot();
     }
 
@@ -160,8 +166,7 @@ public sealed class PhysicsEngine
         if (!double.IsFinite(timestamp) || timestamp < latest.Time || timestamp > 1e9)
             return false;
         var jump = (position - latest.Position).Length;
-        if (!position.IsPosition || jump > Math.Max(125, (timestamp - latest.Time) * 6500) ||
-            (position - AttachmentAt(Geometry.Collar).Position).Length > Settings.MaxLength + MaxConstraintCorrection ||
+        if (!position.IsPosition || jump > Math.Clamp((timestamp - latest.Time) * 6500, 54, 120) ||
             pointerSamples.Count >= 1024)
         {
             Release(CancelReason.PointerDiscontinuity);
@@ -185,7 +190,7 @@ public sealed class PhysicsEngine
             // Limit rise and sideways travel in the short-drop mode. Preserve the direction of the throw.
             velocity = new(Math.Clamp(velocity.X, -360, 360), Math.Clamp(velocity.Y, -125, 480));
             var foot = Extreme(Down).Y;
-            var targetY = Math.Clamp(foot + Settings.LocalDrop, world.Bounds.Top, world.Bounds.Bottom);
+            var targetY = Math.Clamp(foot + Settings.LocalDrop * Geometry.SizeScale, world.Bounds.Top, world.Bounds.Bottom);
             if (targetY < world.Bounds.Bottom)
                 localSurface = new(WorldSnapshot.LocalId, world.Bounds.Left, world.Bounds.Right, targetY);
         }
@@ -202,9 +207,11 @@ public sealed class PhysicsEngine
         return true;
     }
 
-    public PhysicsPose SamplePose()
+    public PhysicsPose SamplePose(double? renderTime = null)
     {
-        var alpha = Interpolation;
+        var alpha = renderTime is { } elapsed && double.IsFinite(elapsed)
+            ? Math.Clamp((elapsed - time) / StepSeconds, 0, 1)
+            : Interpolation;
         var p = Previous.Center + (Current.Center - Previous.Center) * alpha;
         var a = Previous.Angle + (Current.Angle - Previous.Angle) * alpha;
         var collar = Geometry.Collar.Rotate(a);
@@ -227,7 +234,7 @@ public sealed class PhysicsEngine
         if (phase == BodyPhase.Held)
             StepHeld();
         else if (supportId is not null && GetSupport(supportId, time) is { } surface &&
-                 surface.Contains(priorContact.X - supportVelocity.X * StepSeconds + surface.Velocity.X * StepSeconds))
+                 surface.Contains(priorContact.X + surface.Velocity.X * StepSeconds))
             StepSupported(surface);
         else
             StepAirborne();
@@ -277,7 +284,8 @@ public sealed class PhysicsEngine
         var collar = AttachmentAt(Geometry.Collar);
         var link = target - collar.Position;
         var length = link.Length;
-        var force = Down * (Settings.Mass * Settings.Gravity);
+        var drag = new Dip(velocity.X * 3.2, velocity.Y * 10);
+        var force = (Down * Settings.Gravity - drag) * Settings.Mass;
         var torque = 0.0;
         if (length > Settings.RestLength)
         {
@@ -338,7 +346,7 @@ public sealed class PhysicsEngine
         // Bounded cartoon righting torque on approach. Full turns remain possible while the body has energy.
         var approach = 1 - Math.Clamp(gap / 165, 0, 1);
         var upright = Math.IEEERemainder(angle, Math.Tau);
-        var righting = Math.Clamp(-upright * (11 + 100 * approach), -105, 105);
+        var righting = Math.Clamp(-upright * (111 * approach), -105, 105);
         Integrate(Down * Settings.Gravity, righting, Settings.AngularDamping + 9 * approach);
     }
 
@@ -348,12 +356,13 @@ public sealed class PhysicsEngine
         var relativeX = velocity.X - supportVelocity.X;
         var targetX = phase == BodyPhase.Supported ? desiredGroundSpeed : 0;
         relativeX = targetX + (relativeX - targetX) * Math.Exp(-damping * StepSeconds);
-        center += new Dip((surface.Velocity.X + relativeX) * StepSeconds, 0);
         supportVelocity = surface.Velocity;
-        velocity = new Dip(relativeX, 0) + supportVelocity;
+        velocity = (new Dip(relativeX, 0) + supportVelocity).Limited(Settings.LinearSpeedLimit);
+        center += new Dip(velocity.X * StepSeconds, 0);
 
         var upright = Math.IEEERemainder(angle, Math.Tau);
-        omega = (omega - upright * 185 * StepSeconds) * Math.Exp(-17 * StepSeconds);
+        omega = Math.Clamp((omega - upright * 185 * StepSeconds) * Math.Exp(-17 * StepSeconds),
+            -Settings.AngularSpeedLimit, Settings.AngularSpeedLimit);
         angle += omega * StepSeconds;
         var foot = Extreme(Down);
         center += Down * (surface.Y - foot.Y);
@@ -408,9 +417,10 @@ public sealed class PhysicsEngine
     private void Touch(Surface surface, Dip point)
     {
         var foot = Extreme(Down);
+        var lever = foot.X - center.X;
         center += new Dip(point.X - foot.X, surface.Y - foot.Y);
         var relative = velocity - surface.Velocity;
-        var normalSpeed = Math.Max(0, relative.Y + (foot.X - center.X + point.X - foot.X) * omega);
+        var normalSpeed = Math.Max(0, relative.Y + lever * omega);
         var friction = 1 - Settings.Friction * 0.55;
 
         if (phase == BodyPhase.Held)
@@ -471,7 +481,8 @@ public sealed class PhysicsEngine
 
         void Consider(Surface old, Surface next, bool isFloor)
         {
-            if (next.Y > world.Bounds.Bottom || next.Y < world.Bounds.Top)
+            if (next.Y > world.Bounds.Bottom || next.Y < world.Bounds.Top ||
+                next.Velocity.Length > Settings.LinearSpeedLimit)
                 return;
             var startGap = old.Y - from.Y;
             var endGap = next.Y - to.Y;
@@ -484,10 +495,11 @@ public sealed class PhysicsEngine
             if (t >= fraction)
                 return;
             var x = from.X + (to.X - from.X) * t;
-            if (x < old.Left + (next.Left - old.Left) * t || x > old.Right + (next.Right - old.Right) * t)
+            if (!isFloor &&
+                (x < old.Left + (next.Left - old.Left) * t || x > old.Right + (next.Right - old.Right) * t))
                 return;
             var contactX = x + (next.Left - old.Left) * (1 - t);
-            if (phase == BodyPhase.Held)
+            if (isFloor || phase == BodyPhase.Held)
                 contactX = Math.Clamp(to.X, next.Left, next.Right);
             fraction = t;
             best = next;
@@ -506,7 +518,8 @@ public sealed class PhysicsEngine
             if (source.Id == id)
             {
                 var surface = world.At(source, at);
-                if (surface.Y >= world.Bounds.Top && surface.Y <= world.Bounds.Bottom)
+                if (surface.Y >= world.Bounds.Top && surface.Y <= world.Bounds.Bottom &&
+                    surface.Velocity.Length <= Settings.LinearSpeedLimit)
                     return surface;
                 break;
             }
