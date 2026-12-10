@@ -1,0 +1,112 @@
+namespace MiniNastya.Core.Physics;
+
+public readonly record struct Dip(double X, double Y)
+{
+    internal const double CoordinateLimit = 1_000_000;
+    public double Length => Math.Sqrt(X * X + Y * Y);
+    public bool IsPosition => Math.Abs(X) <= CoordinateLimit && Math.Abs(Y) <= CoordinateLimit;
+
+    public static Dip operator +(Dip a, Dip b) => new(a.X + b.X, a.Y + b.Y);
+    public static Dip operator -(Dip a, Dip b) => new(a.X - b.X, a.Y - b.Y);
+    public static Dip operator *(Dip a, double s) => new(a.X * s, a.Y * s);
+    public static Dip operator /(Dip a, double s) => a * (1 / s);
+    public static double Dot(Dip a, Dip b) => a.X * b.X + a.Y * b.Y;
+    public static double Cross(Dip a, Dip b) => a.X * b.Y - a.Y * b.X;
+    public Dip Perpendicular() => new(-Y, X);
+
+    public Dip Rotate(double angle)
+    {
+        var (sin, cos) = Math.SinCos(angle);
+        return new(X * cos - Y * sin, X * sin + Y * cos);
+    }
+
+    internal Dip Limited(double max)
+    {
+        var length = Length;
+        return length > max ? this * (max / length) : this;
+    }
+}
+
+public readonly record struct Arena(double Left, double Top, double Right, double Bottom)
+{
+    public double Width => Right - Left;
+    public double Height => Bottom - Top;
+    internal bool IsValid => new Dip(Left, Top).IsPosition && new Dip(Right, Bottom).IsPosition &&
+        Width > 0 && Height > 0;
+}
+
+public sealed record Surface(string Id, double Left, double Right, double Y, Dip Velocity = default)
+{
+    internal bool Contains(double x) => x >= Left && x <= Right;
+
+    internal Surface Move(double seconds)
+    {
+        if (Velocity == default || seconds == 0)
+            return this;
+        return this with { Left = Left + Velocity.X * seconds, Right = Right + Velocity.X * seconds,
+            Y = Y + Velocity.Y * seconds };
+    }
+}
+
+public sealed class WorldSnapshot
+{
+    internal const string FloorId = "$floor";
+    internal const string LocalId = "$local";
+    private readonly Surface[] platforms;
+
+    public WorldSnapshot(Arena bounds, IEnumerable<Surface>? surfaces = null, long topology = 0,
+        double referenceTime = 0)
+    {
+        if (!bounds.IsValid || !double.IsFinite(referenceTime) || referenceTime < 0)
+            throw new ArgumentOutOfRangeException(nameof(bounds));
+        Bounds = bounds;
+        Topology = topology;
+        ReferenceTime = referenceTime;
+        platforms = (surfaces ?? []).OrderBy(surface => surface.Id, StringComparer.Ordinal).ToArray();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var surface in platforms)
+        {
+            if (string.IsNullOrWhiteSpace(surface.Id) || surface.Id.StartsWith('$') || !ids.Add(surface.Id) ||
+                !new Dip(surface.Left, surface.Y).IsPosition || !new Dip(surface.Right, surface.Y).IsPosition ||
+                surface.Left >= surface.Right || !(surface.Velocity.Length <= 800))
+                throw new ArgumentException("Invalid or duplicate surface.", nameof(surfaces));
+        }
+        Floor = new(FloorId, bounds.Left, bounds.Right, bounds.Bottom);
+    }
+
+    public Arena Bounds { get; }
+    public long Topology { get; }
+    public double ReferenceTime { get; }
+    public Surface Floor { get; }
+    public ReadOnlySpan<Surface> Platforms => platforms;
+
+    internal Surface At(Surface surface, double time) =>
+        surface.Move(Math.Clamp(time - ReferenceTime, -0.25, 0.25));
+}
+
+// Rigid, body-local points in DIP relative to the center of mass. Y points down.
+public sealed record BodyGeometry
+{
+    public Dip Collar { get; init; } = new(0, -33.5);
+    public Dip Head { get; init; } = new(0, -60.5);
+    public Dip Foot { get; init; } = new(0, 64.5);
+    public Dip Hair { get; init; } = new(0, -48);
+    public Dip LeftHand { get; init; } = new(-18, 8);
+    public Dip RightHand { get; init; } = new(18, 8);
+    public double Radius { get; init; } = 15;
+
+    internal void Validate()
+    {
+        if (!(Radius is >= 2 and <= 100) || !(Collar.Length is >= 4 and <= 250) ||
+            !(Head.Length <= 250) || !(Foot.Y >= Radius && Foot.Length <= 250) ||
+            !(Hair.Length <= 250) || !(LeftHand.Length <= 250) || !(RightHand.Length <= 250))
+            throw new ArgumentOutOfRangeException(nameof(BodyGeometry));
+    }
+
+    internal Dip Extreme(Dip center, double angle, Dip direction)
+    {
+        var head = Head.Rotate(angle);
+        var heel = (Foot - new Dip(0, Radius)).Rotate(angle);
+        return center + (Dip.Dot(head, direction) > Dip.Dot(heel, direction) ? head : heel) + direction * Radius;
+    }
+}

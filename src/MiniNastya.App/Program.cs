@@ -25,20 +25,25 @@ internal static class Program
         {
             string? packPath = null;
             var preview = false;
+            var physics = false;
             for (var index = 0; index < args.Length; index++)
             {
                 if (args[index] == "--preview")
                     preview = true;
+                else if (args[index] == "--physics")
+                    physics = true;
                 else if (args[index] == "--pack" && index + 1 < args.Length)
                     packPath = args[++index];
                 else
-                    throw new ArgumentException("Поддерживаются параметры --preview и --pack <каталог пакета>.");
+                    throw new ArgumentException("Поддерживаются параметры --preview, --physics и --pack <каталог пакета>.");
             }
             var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             using var host = new DesktopHost(CharacterPack.Load(packPath), () => application.Shutdown());
             application.DispatcherUnhandledException += OnUnhandledException;
             if (preview)
                 host.ShowPreview();
+            if (physics)
+                host.ShowPhysics();
             return application.Run();
         }
         catch (Exception exception)

@@ -11,6 +11,7 @@
     <AssemblyTitle>Mini Nastya</AssemblyTitle>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../MiniNastya.Core/MiniNastya.Core.csproj" />
     <InternalsVisibleTo Include="MiniNastya.Animation.Tests" />
   </ItemGroup>
 </Project>

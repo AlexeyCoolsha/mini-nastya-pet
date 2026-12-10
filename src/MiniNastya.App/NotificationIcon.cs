@@ -28,7 +28,8 @@ internal sealed class NotificationIcon(nint owner) : IDisposable
         ToggleTopmost,
         NextMonitor,
         Exit,
-        Preview
+        Preview,
+        Physics
     }
 
     internal void Register()
@@ -71,6 +72,7 @@ internal sealed class NotificationIcon(nint owner) : IDisposable
             AddItem(menu, Command.ToggleTopmost, "Поверх окон", topmost ? MenuChecked : 0);
             AddItem(menu, Command.NextMonitor, "Следующий монитор", multipleMonitors ? 0 : MenuDisabled);
             AddItem(menu, Command.Preview, ready ? "Предпросмотр анимаций" : "Предпросмотр и ошибки ресурсов");
+            AddItem(menu, Command.Physics, "Стенд физики");
             AddItem(menu, 0, null, MenuSeparator);
             AddItem(menu, Command.Exit, "Выход");
 
