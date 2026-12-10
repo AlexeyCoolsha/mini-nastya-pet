@@ -1,0 +1,17 @@
+# Keep the public repository limited to explicitly approved files.
+*
+!/.gitignore
+!/README.md
+!/MiniNastya.sln
+!/src/
+!/src/MiniNastya.App/
+!/src/MiniNastya.App/MiniNastya.App.csproj
+!/src/MiniNastya.App/app.manifest
+!/src/MiniNastya.App/CharacterLayer.cs
+!/src/MiniNastya.App/DesktopHost.cs
+!/src/MiniNastya.App/DesktopMonitors.cs
+!/src/MiniNastya.App/LayerBitmap.cs
+!/src/MiniNastya.App/NativeMethods.cs
+!/src/MiniNastya.App/NotificationIcon.cs
+!/src/MiniNastya.App/Program.cs
+!/src/MiniNastya.App/TestCharacter.cs
