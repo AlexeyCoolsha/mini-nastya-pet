@@ -33,6 +33,7 @@ public sealed class PhysicsEngine : IDisposable
     private double wallTime;
     private bool clockStarted;
     private bool disposed;
+    private Contact? lastHit;
 
     public PhysicsEngine(Dip start, WorldSnapshot world, PhysicsSettings? settings = null, BodyGeometry? geometry = null)
     {
@@ -61,6 +62,11 @@ public sealed class PhysicsEngine : IDisposable
     public Surface? LocalSurface => localSurface;
     public double Interpolation => Math.Clamp((wallTime - time) / Settings.TimeStep, 0, 1);
     public long Steps { get; private set; }
+    public event Action<PhysicsStepObservation>? StepObserved;
+    public event Action<PhysicsEvent, PhysicsState>? EventObserved;
+    public long DiscardedEvents { get; private set; }
+    public Dip? JointTarget => scene.GripTarget;
+    public Contact? LastHit => lastHit;
 
     public void SetSettings(PhysicsSettings settings)
     {
@@ -125,6 +131,11 @@ public sealed class PhysicsEngine : IDisposable
             Current = Snapshot();
             count++;
             Steps++;
+            StepObserved?.Invoke(new(Steps, time, Current, scene.GripTarget,
+                grab is { } at ? at + Down * Settings.RestLength : null,
+                grab.HasValue ? latest.Position : null, grab.HasValue ? pointer.Time : null,
+                lastHit, scene.AngularLimit, scene.CursorLimit, Geometry.Collar,
+                grab.HasValue ? Math.Clamp(heldSeconds / 0.13, 0, 1) : null));
         }
         return count;
     }
@@ -257,6 +268,7 @@ public sealed class PhysicsEngine : IDisposable
         angularAcceleration = (body.Omega - before.Omega) / dt;
 
         var collision = scene.StrongestHit();
+        lastHit = collision?.Contact;
         if (collision is { Contact.ImpactSpeed: >= 120 } hit)
             Publish(PhysicsEventKind.Impact, impact: hit.Contact);
 
@@ -412,8 +424,13 @@ public sealed class PhysicsEngine : IDisposable
     private void Publish(PhysicsEventKind kind, CancelReason reason = CancelReason.None, int turn = 0, Contact? impact = null)
     {
         if (events.Count == 256)
+        {
             events.Dequeue();
-        events.Enqueue(new(kind, time, phase, impact ?? contact, reason, feedback.Reaction, turn));
+            DiscardedEvents++;
+        }
+        var value = new PhysicsEvent(kind, time, phase, impact ?? contact, reason, feedback.Reaction, turn);
+        events.Enqueue(value);
+        EventObserved?.Invoke(value, Snapshot());
     }
 
     public void Dispose()

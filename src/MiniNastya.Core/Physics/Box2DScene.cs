@@ -128,14 +128,19 @@ internal sealed class Box2DScene : IDisposable
     }
 
     internal Dip GripForce => gripping ? FromVector(b2Joint_GetConstraintForce(joint)) : default;
+    internal Dip? GripTarget => gripping ? FromPosition(b2Body_GetPosition(cursor)) : null;
+    internal bool AngularLimit { get; private set; }
+    internal bool CursorLimit { get; private set; }
 
     internal void Step(double dt, Dip? target, double recoveryAcceleration, double groundAcceleration)
     {
         var before = Read();
         bottomBefore = geometry.Extreme(before.Center, before.Angle, Down).Y;
+        CursorLimit = false;
         if (target is { } held)
         {
             var delta = held - FromPosition(b2Body_GetPosition(cursor));
+            CursorLimit = (delta / dt).Length > 6300;
             b2Body_SetLinearVelocity(cursor, Vector((delta / dt).Limited(6300)));
         }
         if (recoveryAcceleration != 0)
@@ -168,7 +173,7 @@ internal sealed class Box2DScene : IDisposable
                 var point = data.manifold.points[j];
                 if (point.separation > 0.01f && point.totalNormalImpulse <= 0)
                     continue;
-                var hit = ToContact(surface, point.point, -point.normalVelocity);
+                var hit = ToContact(surface, point.point, -point.normalVelocity, data.manifold.normal, sign);
                 if (best is null || hit.ImpactSpeed > best.Value.ImpactSpeed)
                     best = hit;
             }
@@ -186,17 +191,20 @@ internal sealed class Box2DScene : IDisposable
             var hit = events.hitEvents[i];
             if (!TryObstacle(hit.shapeIdA, hit.shapeIdB, out var surface, out var sign))
                 continue;
-            var contact = ToContact(surface, hit.point, hit.approachSpeed);
+            var contact = ToContact(surface, hit.point, hit.approachSpeed, hit.normal, sign);
             if (strongest is null || contact.ImpactSpeed > strongest.Value.Contact.ImpactSpeed)
                 strongest = new(contact, surface.IsSupport && sign * hit.normal.Y > 0.60);
         }
         return strongest;
     }
 
-    private Contact ToContact(Obstacle obstacle, B2Vec2 point, float speed)
+    private Contact ToContact(Obstacle obstacle, B2Vec2 point, float speed, B2Vec2 normal, int sign)
     {
         var impact = Math.Max(0, speed * DipPerMeter);
-        return new(obstacle.Id, FromPosition(point), impact, Math.Clamp(impact / 850, 0, 1), obstacle.Velocity);
+        return new(obstacle.Id, FromPosition(point), impact, Math.Clamp(impact / 850, 0, 1), obstacle.Velocity)
+        {
+            Normal = new Dip(-sign * normal.X, -sign * normal.Y)
+        };
     }
 
     internal void SyncSurfaces(WorldSnapshot snapshot, Surface? local, double stepStart, double dt, string? supporting)
@@ -344,7 +352,8 @@ internal sealed class Box2DScene : IDisposable
         if (v.Length > settings.LinearSpeedLimit)
             b2Body_SetLinearVelocity(character, Vector(v.Limited(settings.LinearSpeedLimit)));
         var omega = b2Body_GetAngularVelocity(character);
-        if (Math.Abs(omega) > settings.AngularSpeedLimit)
+        AngularLimit = Math.Abs(omega) > settings.AngularSpeedLimit;
+        if (AngularLimit)
             b2Body_SetAngularVelocity(character, (float)Math.CopySign(settings.AngularSpeedLimit, omega));
     }
 

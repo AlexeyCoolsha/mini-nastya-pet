@@ -16,7 +16,11 @@ public readonly record struct PoseSignals(Dip Motion, Dip Lean, LeanDirection Di
 
 // Position and velocity of an attachment on the rigid body. Consumers can simulate local lag independently.
 public readonly record struct Attachment(Dip Position, Dip Velocity);
-public readonly record struct Contact(string SurfaceId, Dip Point, double ImpactSpeed, double Intensity, Dip SurfaceVelocity);
+public readonly record struct Contact(string SurfaceId, Dip Point, double ImpactSpeed, double Intensity, Dip SurfaceVelocity)
+{
+    // Outward from the obstacle, in world axes. A level floor points up (0, -1).
+    public Dip Normal { get; init; }
+}
 
 public readonly record struct PhysicsEvent(PhysicsEventKind Kind, double Time, BodyPhase Phase,
     Contact? Contact = null, CancelReason Reason = CancelReason.None, Reaction Reaction = Reaction.Playful, int Turn = 0);
@@ -33,6 +37,10 @@ public readonly record struct PhysicsState(
 }
 
 public readonly record struct PhysicsPose(Dip Center, double Angle, Dip? Grab, Dip Collar, Dip ContactPoint);
+
+public readonly record struct PhysicsStepObservation(long Step, double Time, PhysicsState State, Dip? JointTarget,
+    Dip? RestTarget, Dip? LatestPointer, double? PointerTime, Contact? Hit, bool AngularLimit, bool CursorLimit,
+    Dip LocalAnchor, double? TakeUpProgress);
 
 internal sealed class MotionFeedback
 {

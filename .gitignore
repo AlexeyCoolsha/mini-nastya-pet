@@ -37,6 +37,8 @@
 !/src/MiniNastya.App/FrameCache.cs
 !/src/MiniNastya.App/PngFrames.cs
 !/src/MiniNastya.App/PhysicsPreview.cs
+!/src/MiniNastya.App/PhysicsPreview.Trace.cs
+!/src/MiniNastya.App/PhysicsTrace.cs
 !/src/MiniNastya.App/PhysicsAnimation.cs
 !/src/MiniNastya.Core/
 !/src/MiniNastya.Core/MiniNastya.Core.csproj
@@ -55,3 +57,8 @@
 !/tests/MiniNastya.Physics.Tests/
 !/tests/MiniNastya.Physics.Tests/MiniNastya.Physics.Tests.csproj
 !/tests/MiniNastya.Physics.Tests/PhysicsTests.cs
+
+!/tools/
+!/tools/verify_e04p21/
+!/tools/verify_e04p21/PreviewProbe.csproj
+!/tools/verify_e04p21/Program.cs

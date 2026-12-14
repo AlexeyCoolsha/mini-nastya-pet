@@ -188,7 +188,8 @@ internal sealed class AnimationPreview : Window
         mirror.Click += (_, _) => { if (!changingMirror) RenderPose(); };
         follow.Click += (_, _) => player.FollowNext = follow.IsChecked == true;
         StateChanged += (_, _) => UpdateClock();
-        Deactivated += (_, _) => physics?.StopGesture(CancelReason.FocusLost);
+        Activated += (_, _) => physics?.SetWindowFocused(true);
+        Deactivated += (_, _) => physics?.SetWindowFocused(false);
         Closed += (_, _) =>
         {
             clock.Dispose();

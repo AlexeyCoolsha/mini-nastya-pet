@@ -10,7 +10,7 @@ using MiniNastya.Core.Physics;
 
 namespace MiniNastya.App;
 
-internal sealed class PhysicsPreview : UserControl, IDisposable
+internal sealed partial class PhysicsPreview : UserControl, IDisposable
 {
     private readonly PhysicsCanvas canvas;
     private readonly FramePresentation presentation;
@@ -81,13 +81,14 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
         });
         var toolbar = new WrapPanel();
         foreach (var control in new FrameworkElement[] { overlay, platforms, localDrop,
-                     ButtonFor("Вернуть персонажа", ResetBody), ButtonFor("Сбросить параметры", ResetParameters) })
+                     ButtonFor("Вернуть персонажа", () => { EndReplay(); ResetBody(); }), ButtonFor("Сбросить параметры", ResetParameters) })
         {
             control.Margin = new Thickness(0, 7, 12, 0);
             control.VerticalAlignment = VerticalAlignment.Center;
             toolbar.Children.Add(control);
         }
         header.Children.Add(toolbar);
+        header.Children.Add(TraceControls());
 
         var sidebar = new DockPanel { Margin = new Thickness(14, 0, 0, 0) };
         DockPanel.SetDock(metrics, Dock.Top);
@@ -125,16 +126,24 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
         };
         overlay.Click += (_, _) =>
         {
-            sidebar.Visibility = overlay.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            content.ColumnDefinitions[1].Width = new GridLength(overlay.IsChecked == true ? 290 : 0);
-            Present();
+            metrics.Visibility = overlay.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            if (replay is null)
+                Present();
+            else
+                canvas.SetDiagnostics(overlay.IsChecked == true);
         };
         platforms.Click += (_, _) => ResizeWorld();
         localDrop.Click += (_, _) => ApplySettings(settings with
         {
             DropMode = localDrop.IsChecked == true ? DropMode.Local : DropMode.World
         });
-        timer.Tick += (_, _) => UpdatePhysics();
+        timer.Tick += (_, _) =>
+        {
+            var time = now;
+            if (recording is not null)
+                Record(new(time, TraceInput.Tick));
+            UpdatePhysics(time);
+        };
         Loaded += (_, _) =>
         {
             ResizeWorld();
@@ -157,7 +166,9 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
 
     private void UpdateClock()
     {
-        var active = IsLoaded && IsVisible && !closed && !suspended;
+        var available = IsLoaded && IsVisible && !closed && !suspended;
+        UpdateReplayClock(available);
+        var active = available && replay is null;
         if (running == active)
             return;
         running = active;
@@ -176,15 +187,17 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
         else
         {
             StopGesture(CancelReason.Suspended);
+            if (replay is null)
+                FinishRecording();
             animationClock.Stop(preserveElapsed: true);
             timer.Stop();
             CompositionTarget.Rendering -= Render;
         }
     }
 
-    private void UpdatePhysics()
+    private void UpdatePhysics(double time)
     {
-        physics.AdvanceTo(now, world);
+        physics.AdvanceTo(time, world);
         animationClock.Sync();
         var oldClip = player.Clip;
         if (animation.Update(physics) is { } change)
@@ -192,7 +205,7 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
         if (player.Clip != oldClip)
             animationClock.Schedule();
         if (gesture.IsDragging && physics.Current.Phase != BodyPhase.Held)
-            StopGesture(CancelReason.Unreachable);
+            CancelPointer(CancelReason.Unreachable);
     }
 
     private void Render(object? sender, EventArgs args)
@@ -205,9 +218,10 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
         const double framePeriod = 1.0 / 60;
         if (time + 0.0005 < nextFrame)
             return;
-        nextFrame += Math.Max(1, Math.Floor((time - nextFrame) / framePeriod) + 1) * framePeriod;
+        var intervals = Math.Max(1, Math.Floor((time - nextFrame) / framePeriod) + 1);
+        nextFrame += intervals * framePeriod;
         frameCount++;
-        Present();
+        PresentAt(skipped: (int)intervals - 1);
         var elapsed = time - lastStats;
         if (elapsed < 0.18)
             return;
@@ -219,9 +233,20 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
         ShowMetrics();
     }
 
-    private void Present()
+    private void Present() => PresentAt();
+
+    private void PresentAt(double? at = null, int skipped = 0, bool traceFrame = true, string? recordedClip = null,
+        int? recordedFrame = null)
     {
-        if (player.Frame is { } frame && canvas.CurrentFrame != frame)
+        var clip = player.Clip;
+        var frame = player.Frame;
+        if (recordedClip is { } id && recordedFrame is { } savedIndex && pack.Clips.TryGetValue(id, out var saved) &&
+            savedIndex >= 0 && savedIndex < saved.Frames.Length)
+        {
+            clip = saved;
+            frame = saved.Frames[savedIndex];
+        }
+        if (frame is not null && canvas.CurrentFrame != frame)
         {
             try
             {
@@ -232,7 +257,21 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
                 ShowResourceError(exception.Message);
             }
         }
-        canvas.SetPose(physics.SamplePose(now), physics.Current, world, physics.LocalSurface, overlay.IsChecked == true);
+        var time = at ?? now;
+        var pose = physics.SamplePose(time);
+        canvas.SetConstraints(overlay.IsChecked == true ? physics.JointTarget : null, physics.LastHit);
+        canvas.SetPose(pose, physics.Current, world, physics.LocalSurface, overlay.IsChecked == true);
+        if (traceFrame && activeMetrics is { } observation)
+        {
+            var current = canvas.CurrentFrame;
+            int? index = clip is not null && current is not null ? Array.IndexOf(clip.Frames, current) : null;
+            var label = index is >= 0 ? clip?.Id : null;
+            var visible = canvas.VisibleCollar;
+            Record(new(time, TraceInput.Frame, Clip: label, Frame: index, SkippedFrames: skipped));
+            observation.Frames.Add(new(time - traceZero, label, index, pose, visible, canvas.ArtGrab, canvas.TetherEnd,
+                TraceMetrics.Distance(visible, pose.Grab), TraceMetrics.Distance(canvas.TetherEnd, pose.Grab)));
+            observation.SkippedFrames += skipped;
+        }
     }
 
     private void ShowMetrics()
@@ -248,13 +287,23 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
             $"Натяжение {s.ClothForce.Length:0} ед. массы·DIP/с²\n" +
             $"Скорость ({s.Velocity.X:0}, {s.Velocity.Y:0}) DIP/с\n" +
             $"Сон тела {(s.Sleeping ? "да" : "нет")}\n" +
-            $"Опора {s.SupportId ?? "—"}  Удар {s.Contact?.ImpactSpeed ?? 0:0} DIP/с";
+            $"Опора {s.SupportId ?? "—"}  Удар {s.Contact?.ImpactSpeed ?? 0:0} DIP/с\n" +
+            $"Якорь → цель {TraceMetrics.Distance(s.Collar.Position, physics.JointTarget):0.0} DIP\n" +
+            $"Видимый воротник → курсор {TraceMetrics.Distance(canvas.VisibleCollar, canvas.DisplayedPointer):0.0} DIP";
     }
 
     private void Press(object sender, MouseButtonEventArgs args)
     {
         var at = ToDip(args.GetPosition(canvas));
-        if (!running || !canvas.CanGrab(at) || !canvas.CaptureMouse())
+        if (!running)
+            return;
+        var time = now;
+        var hit = canvas.CanGrab(at);
+        var captured = hit && canvas.CaptureMouse();
+        if (recording is not null)
+            Record(new(time, TraceInput.Down, at, hit, captured, true));
+        ObserveHit(time, at, hit, captured);
+        if (!captured)
             return;
         if (!gesture.Press(at))
         {
@@ -266,10 +315,19 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
 
     private void Move(object sender, MouseEventArgs args)
     {
-        if (!gesture.IsPressed)
+        if (!running || (!gesture.IsPressed && recording is null))
             return;
         var point = ToDip(args.GetPosition(canvas));
         var time = now;
+        if (recording is not null)
+            Record(new(time, TraceInput.Move, point, Button: args.LeftButton == MouseButtonState.Pressed));
+        MovePointer(time, point);
+    }
+
+    private void MovePointer(double time, Dip point)
+    {
+        if (!gesture.IsPressed)
+            return;
         if (!gesture.IsDragging)
             physics.AdvanceTo(time, world);
         var result = gesture.Move(time, point);
@@ -279,11 +337,24 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
 
     private void Release(object sender, MouseButtonEventArgs args)
     {
-        if (!gesture.IsPressed)
+        if (!running)
             return;
         var time = now;
+        var point = ToDip(args.GetPosition(canvas));
+        if (recording is not null)
+            Record(new(time, TraceInput.Up, point, Button: false));
+        if (!gesture.IsPressed)
+            return;
+        ReleasePointer(time, point);
+        args.Handled = true;
+    }
+
+    private void ReleasePointer(double time, Dip point)
+    {
+        if (!gesture.IsPressed)
+            return;
         if (gesture.IsDragging)
-            gesture.Move(time, ToDip(args.GetPosition(canvas)));
+            gesture.Move(time, point);
         physics.AdvanceTo(time, world);
         if (gesture.Release() == GestureResult.Click)
         {
@@ -292,10 +363,18 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
             animationClock.Schedule();
         }
         EndCapture();
-        args.Handled = true;
     }
 
     internal void StopGesture(CancelReason reason)
+    {
+        if (replay is not null)
+            return;
+        if (recording is not null)
+            Record(new(now, TraceInput.Cancel, Captured: canvas.IsMouseCaptured, Reason: reason));
+        CancelPointer(reason);
+    }
+
+    private void CancelPointer(CancelReason reason)
     {
         gesture.Cancel(reason);
         EndCapture();
@@ -309,6 +388,9 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
 
     private void ResizeWorld()
     {
+        if (replay is not null)
+            return;
+        FinishRecording();
         var width = Math.Max(1, canvas.ActualWidth);
         var height = Math.Max(1, canvas.ActualHeight);
         Surface[] surfaces = platforms.IsChecked == true
@@ -318,29 +400,37 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
         world = new(new Arena(0, 0, width, height), surfaces);
     }
 
-    private (PhysicsEngine, PointerGesture) CreateBody()
+    private (PhysicsEngine, PointerGesture) CreateBody(double? zero = null)
     {
         var w = world.Bounds;
         var start = new Dip(w.Width / 2, w.Bottom - geometry.Foot.Y);
         var engine = new PhysicsEngine(start, world, settings, geometry);
-        engine.ResetClock(now);
+        engine.ResetClock(zero ?? now);
         return (engine, new PointerGesture(engine));
     }
 
-    private void ResetBody()
+    private void ResetBody() => ResetBody(null);
+
+    private void ResetBody(double? zero)
     {
+        FinishRecording();
         StopGesture(CancelReason.LostCapture);
         physics.Dispose();
-        (physics, gesture) = CreateBody();
+        (physics, gesture) = CreateBody(zero);
+        ResetAnimation();
+        stepCount = 0;
+        lastEvent = "—";
+        Present();
+    }
+
+    private void ResetAnimation()
+    {
         animation = new PhysicsAnimation(pack, player);
         if (pack.IdleId is { } idle)
         {
             player.Seek(idle, 0);
             animationClock.Schedule();
         }
-        stepCount = 0;
-        lastEvent = "—";
-        Present();
     }
 
     private void ResetParameters()
@@ -355,6 +445,8 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
 
     private void ApplySettings(PhysicsSettings next)
     {
+        EndReplay();
+        FinishRecording();
         physics.SetSettings(next);
         settings = next;
     }
@@ -406,6 +498,7 @@ internal sealed class PhysicsPreview : UserControl, IDisposable
         if (closed)
             return;
         closed = true;
+        replayTimer.Stop();
         UpdateClock();
         animationClock.Dispose();
         presentation.Dispose();
@@ -445,8 +538,41 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
     private BitmapSource? pixels;
     private AnimationFrame? frame;
     private double scale;
+    private Dip? hitPoint;
+    private Dip? target;
+    private Contact? recentHit;
+    private bool fitArena;
 
     internal AnimationFrame? CurrentFrame => frame;
+    internal Dip? DisplayedPointer => pose.Grab;
+    internal Dip ToLocal(Dip point) => (point - pose.Center).Rotate(-pose.Angle);
+
+    internal Dip? VisibleCollar => ArtAnchor("CollarAnchor");
+    internal Dip? ArtGrab => ArtAnchor("GrabAnchor");
+    internal Dip? TetherEnd => pose.Grab;
+
+    private Dip? ArtAnchor(string key) => frame is { } art && pixels is not null && art.Anchors.TryGetValue(key, out var anchor)
+        ? ToDip(TransformFor(art).Map(anchor)) : null;
+
+    internal bool? VisiblePixel(Dip point)
+    {
+        if (frame is not { } art || pixels is null)
+            return null;
+        var local = TransformFor(art).Unmap(PointAt(point));
+        if (local.X < 0 || local.Y < 0 || local.X >= pixels.PixelWidth || local.Y >= pixels.PixelHeight)
+            return false;
+        var buffer = new byte[4];
+        pixels.CopyPixels(new Int32Rect((int)local.X, (int)local.Y, 1, 1), buffer, buffer.Length, 0);
+        return buffer[3] != 0;
+    }
+
+    private PoseTransform TransformFor(AnimationFrame art) => new(art, PointAt(pose.Center), scale,
+        Support: "CenterOfMass", Angle: pose.Angle);
+
+    internal void SetDiagnostics(bool enabled) { debug = enabled; InvalidateVisual(); }
+    internal void SetHit(Dip? hit) { hitPoint = hit; InvalidateVisual(); }
+    internal void SetFit(bool value) { fitArena = value; InvalidateVisual(); }
+    internal void SetConstraints(Dip? joint, Contact? hit) => (target, recentHit) = (joint, hit);
 
     internal void SetArt(AnimationFrame idle, double pixelsToDip, BitmapSource bitmap)
     {
@@ -473,8 +599,25 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         drawing.DrawRectangle(Background, null, new Rect(RenderSize));
         if (world is null)
             return;
-        DrawSurface(drawing, world.Floor, Support);
-        foreach (var platform in world.Platforms)
+        if (fitArena)
+        {
+            var bounds = world.Bounds;
+            var factor = Math.Min(ActualWidth / bounds.Width, ActualHeight / bounds.Height);
+            drawing.PushTransform(new MatrixTransform(factor, 0, 0, factor,
+                (ActualWidth - factor * bounds.Width) / 2 - factor * bounds.Left,
+                (ActualHeight - factor * bounds.Height) / 2 - factor * bounds.Top));
+        }
+        DrawScene(drawing);
+        if (fitArena)
+            drawing.Pop();
+    }
+
+    private void DrawScene(DrawingContext drawing)
+    {
+        if (world is not { } scene)
+            return;
+        DrawSurface(drawing, scene.Floor, Support);
+        foreach (var platform in scene.Platforms)
             DrawSurface(drawing, platform, Support);
         if (debug && temporary is { } local)
             DrawSurface(drawing, local, Local);
@@ -498,7 +641,7 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         }
         drawing.Pop();
 
-        if (pose.Grab is { } grab)
+        if (TetherEnd is { } grab)
         {
             drawing.DrawLine(Tether, PointAt(pose.Collar), PointAt(grab));
             Dot(drawing, grab, Brushes.Gold, 4);
@@ -511,8 +654,17 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         Dot(drawing, pose.Collar, Brushes.Gold, 3);
         Dot(drawing, pose.Center, Brushes.White, 4);
         Dot(drawing, pose.ContactPoint, Brushes.MediumTurquoise, 3);
-        if (state.Contact is { } contact)
+        if ((recentHit ?? state.Contact) is { } contact)
+        {
             drawing.DrawEllipse(null, Support, PointAt(contact.Point), 7, 7);
+            Arrow(drawing, contact.Point, contact.Normal * 32, Support);
+        }
+        if (target is { } joint)
+            Dot(drawing, joint, Brushes.LawnGreen, 3);
+        if (VisibleCollar is { } visible)
+            Dot(drawing, visible, Brushes.OrangeRed, 2);
+        if (hitPoint is { } hit)
+            drawing.DrawEllipse(null, Local, PointAt(hit), 5, 5);
         Arrow(drawing, pose.Center, state.Velocity * 0.085, Speed);
         Arrow(drawing, pose.Center, state.Acceleration * 0.018, Acceleration);
         Arrow(drawing, pose.Collar, state.ClothForce * 0.010, Force);
@@ -540,4 +692,5 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
     }
 
     private static Point PointAt(Dip position) => new(position.X, position.Y);
+    private static Dip ToDip(Point point) => new(point.X, point.Y);
 }
