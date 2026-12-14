@@ -147,6 +147,8 @@ internal sealed class CharacterPack
         var duration = data.DurationMs ?? 1000 / fps ?? 0;
         Require(double.IsFinite(duration) && duration is >= 1 and <= 600_000,
             "Длительность кадра должна быть от 1 до 600 000 мс.");
+        Require(data.PreviewAngleDegrees is null or >= -360 and <= 360,
+            "Угол предпросмотра кадра должен быть от −360 до 360 градусов.");
         var offset = ReadPoint(data.RenderOffset);
 
         var path = Resolve(data.Image, "animations", ".png");
@@ -158,8 +160,10 @@ internal sealed class CharacterPack
             images.Add(key, image);
         }
         var (anchors, hitbox) = ReadGeometry(data.Anchors, data.Hitbox, image.Region);
+        Require(data.PreviewAngleDegrees is null || anchors.ContainsKey("GrabAnchor"),
+            "Кадру вращения нужна привязка GrabAnchor.");
         var events = (data.Events ?? []).Select(ReadEvent).ToArray();
-        return new AnimationFrame(image, duration, anchors, hitbox, offset, events);
+        return new AnimationFrame(image, duration, anchors, hitbox, offset, events, data.PreviewAngleDegrees);
     }
 
     internal static (Dictionary<string, Point> Anchors, Dictionary<string, Point[]> Hitbox)
@@ -349,7 +353,7 @@ internal sealed class CharacterPack
     private sealed record ClipData(string? Id, string? Playback, double? Fps, int Priority, string? InterruptPolicy,
         bool AllowMirror, string? NextClipId, TransitionData?[]? Transitions, FrameData?[]? Frames);
     private sealed record FrameData(string? Image, JsonElement? AtlasRect, double? DurationMs, JsonElement Anchors,
-        JsonElement Hitbox, JsonElement RenderOffset, EventData?[]? Events);
+        JsonElement Hitbox, JsonElement RenderOffset, EventData?[]? Events, double? PreviewAngleDegrees);
     private sealed record TransitionData(string? TargetClipId, string? Exit, string? Marker, int EntryFrame, string? Anchor);
     private sealed record EventData(string? Type, string? Name);
 }

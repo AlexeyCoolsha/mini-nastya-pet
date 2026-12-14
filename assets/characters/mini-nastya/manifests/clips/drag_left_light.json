@@ -1,0 +1,59 @@
+{
+  "id": "drag_left_light",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "transitions": [],
+  "playback": "loop",
+  "frames": [
+    {
+      "image": "animations/grab/e04b-02/left/04.png",
+      "anchors": {
+        "GrabAnchor": [
+          125.32,
+          30.72
+        ],
+        "CollarAnchor": [
+          130.64,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          107.84,
+          299.76
+        ],
+        "HeadAnchor": [
+          106.32,
+          74.04
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 74,
+          "y": 30,
+          "width": 92,
+          "height": 274
+        },
+        "collar": {
+          "x": 125.64,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 1200
+    }
+  ]
+}

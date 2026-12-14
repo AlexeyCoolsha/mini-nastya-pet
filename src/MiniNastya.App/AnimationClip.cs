@@ -16,7 +16,8 @@ internal sealed record AnimationFrame(
     IReadOnlyDictionary<string, Point> Anchors,
     IReadOnlyDictionary<string, Point[]> Hitbox,
     Point RenderOffset,
-    FrameEvent[] Events)
+    FrameEvent[] Events,
+    double? PreviewAngleDegrees = null)
 {
     // Keep the body's horizontal registration while the feet alternate or leave the ground.
     internal Point Ground => new(Anchors["BodyAnchor"].X, Anchors["FootAnchor"].Y);

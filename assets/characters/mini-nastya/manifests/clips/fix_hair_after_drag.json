@@ -1,0 +1,1001 @@
+{
+  "id": "fix_hair_after_drag",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "playback": "once",
+  "transitions": [],
+  "nextClipId": "idle_neutral",
+  "frames": [
+    {
+      "image": "animations/grab/e04b-14/hair/01.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.83,
+          118.26
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.22,
+          315.38
+        ],
+        "HeadAnchor": [
+          120.0,
+          79.76
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 42,
+          "width": 80,
+          "height": 276
+        },
+        "collar": {
+          "x": 98.83,
+          "y": 113.26,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 66
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/02.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.37,
+          118.26
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.99,
+          315.38
+        ],
+        "HeadAnchor": [
+          120.0,
+          79.76
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 42,
+          "width": 80,
+          "height": 276
+        },
+        "collar": {
+          "x": 100.37,
+          "y": 113.26,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 64
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/03.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.06,
+          118.26
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.22,
+          315.38
+        ],
+        "HeadAnchor": [
+          121.54,
+          79.76
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 75,
+          "y": 42,
+          "width": 84,
+          "height": 276
+        },
+        "collar": {
+          "x": 98.06,
+          "y": 113.26,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/04.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.83,
+          118.26
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.22,
+          315.38
+        ],
+        "HeadAnchor": [
+          122.31,
+          78.99
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 74,
+          "y": 41,
+          "width": 85,
+          "height": 277
+        },
+        "collar": {
+          "x": 98.83,
+          "y": 113.26,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 50
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/17.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.18,
+          116.85
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.78,
+          313.46
+        ],
+        "HeadAnchor": [
+          120.0,
+          77.68
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 40,
+          "width": 83,
+          "height": 276
+        },
+        "collar": {
+          "x": 101.18,
+          "y": 111.85,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 42
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/05.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.29,
+          117.49
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.99,
+          315.38
+        ],
+        "HeadAnchor": [
+          122.31,
+          78.99
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 74,
+          "y": 41,
+          "width": 85,
+          "height": 277
+        },
+        "collar": {
+          "x": 97.29,
+          "y": 112.49,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 48
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/06.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.29,
+          117.49
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.22,
+          315.38
+        ],
+        "HeadAnchor": [
+          122.31,
+          78.99
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 74,
+          "y": 41,
+          "width": 86,
+          "height": 277
+        },
+        "collar": {
+          "x": 97.29,
+          "y": 112.49,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 51
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/07.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.06,
+          117.49
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.22,
+          315.38
+        ],
+        "HeadAnchor": [
+          121.54,
+          78.22
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 74,
+          "y": 40,
+          "width": 86,
+          "height": 278
+        },
+        "collar": {
+          "x": 98.06,
+          "y": 112.49,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 62
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/08.png",
+      "anchors": {
+        "CollarAnchor": [
+          104.6,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.99,
+          315.38
+        ],
+        "HeadAnchor": [
+          119.23,
+          77.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 39,
+          "width": 83,
+          "height": 279
+        },
+        "collar": {
+          "x": 99.6,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 76
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/09.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.83,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.99,
+          315.38
+        ],
+        "HeadAnchor": [
+          120.0,
+          77.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 77,
+          "y": 40,
+          "width": 89,
+          "height": 278
+        },
+        "collar": {
+          "x": 98.83,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 80
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/10.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.83,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.22,
+          315.38
+        ],
+        "HeadAnchor": [
+          119.23,
+          77.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 75,
+          "y": 39,
+          "width": 89,
+          "height": 279
+        },
+        "collar": {
+          "x": 98.83,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 63
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/18.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.18,
+          116.85
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.02,
+          313.46
+        ],
+        "HeadAnchor": [
+          120.0,
+          77.68
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 40,
+          "width": 83,
+          "height": 276
+        },
+        "collar": {
+          "x": 101.18,
+          "y": 111.85,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 42
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/19.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.18,
+          116.85
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.02,
+          313.46
+        ],
+        "HeadAnchor": [
+          120.0,
+          77.68
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 40,
+          "width": 83,
+          "height": 276
+        },
+        "collar": {
+          "x": 101.18,
+          "y": 111.85,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 42
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/20.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.18,
+          116.85
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.02,
+          313.46
+        ],
+        "HeadAnchor": [
+          120.0,
+          77.68
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 40,
+          "width": 83,
+          "height": 276
+        },
+        "collar": {
+          "x": 101.18,
+          "y": 111.85,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 42
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/21.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.18,
+          116.85
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.78,
+          314.22
+        ],
+        "HeadAnchor": [
+          120.0,
+          77.68
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 40,
+          "width": 84,
+          "height": 277
+        },
+        "collar": {
+          "x": 101.18,
+          "y": 111.85,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 42
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/11.png",
+      "anchors": {
+        "CollarAnchor": [
+          104.6,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.22,
+          315.38
+        ],
+        "HeadAnchor": [
+          118.46,
+          76.68
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 74,
+          "y": 39,
+          "width": 87,
+          "height": 279
+        },
+        "collar": {
+          "x": 99.6,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 56
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/12.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.37,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.99,
+          315.38
+        ],
+        "HeadAnchor": [
+          119.23,
+          76.68
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 75,
+          "y": 39,
+          "width": 86,
+          "height": 279
+        },
+        "collar": {
+          "x": 100.37,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 54
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/13.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.83,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.76,
+          316.15
+        ],
+        "HeadAnchor": [
+          120.0,
+          77.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 40,
+          "width": 81,
+          "height": 279
+        },
+        "collar": {
+          "x": 98.83,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 62
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/14.png",
+      "anchors": {
+        "CollarAnchor": [
+          104.6,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.99,
+          316.15
+        ],
+        "HeadAnchor": [
+          119.23,
+          78.22
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 40,
+          "width": 80,
+          "height": 279
+        },
+        "collar": {
+          "x": 99.6,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 71
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/15.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.37,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.99,
+          316.15
+        ],
+        "HeadAnchor": [
+          119.23,
+          77.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 40,
+          "width": 81,
+          "height": 279
+        },
+        "collar": {
+          "x": 100.37,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 78
+    },
+    {
+      "image": "animations/grab/e04b-14/hair/16.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.14,
+          116.72
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.99,
+          316.15
+        ],
+        "HeadAnchor": [
+          119.23,
+          77.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 40,
+          "width": 80,
+          "height": 279
+        },
+        "collar": {
+          "x": 101.14,
+          "y": 111.72,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 92
+    },
+    {
+      "image": "animations/idle/01.png",
+      "anchors": {
+        "BodyAnchor": [
+          110,
+          171
+        ],
+        "CenterOfMass": [
+          110,
+          171
+        ],
+        "FootAnchor": [
+          110,
+          300
+        ],
+        "HeadAnchor": [
+          110,
+          50
+        ],
+        "CollarAnchor": [
+          110,
+          104
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 72,
+          "y": 19,
+          "width": 77,
+          "height": 281
+        },
+        "head": {
+          "x": 95,
+          "y": 30,
+          "width": 30,
+          "height": 39
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 100
+    }
+  ]
+}

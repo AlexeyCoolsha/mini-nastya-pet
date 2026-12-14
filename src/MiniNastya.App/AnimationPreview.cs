@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
@@ -22,6 +24,18 @@ internal sealed class AnimationPreview : Window
     private readonly CheckBox overlays = new() { Content = "Привязки и области", IsChecked = true };
     private readonly CheckBox mirror = new() { Content = "Отразить" };
     private readonly CheckBox follow = new() { Content = "Следовать nextClipId" };
+    private readonly Slider reactionRate = new()
+    {
+        Minimum = -2, Maximum = 2, Value = 0.8, Width = 145, TickFrequency = 0.2, IsSnapToTickEnabled = true
+    };
+    private readonly TextBlock reactionRateText = new();
+    private readonly FrameworkElement reactionControls;
+    private readonly Slider contactAngle = new()
+    {
+        Minimum = -180, Maximum = 180, Width = 145, TickFrequency = 15, IsSnapToTickEnabled = true
+    };
+    private readonly TextBlock contactAngleText = new() { Text = "0°" };
+    private readonly FrameworkElement contactControls;
     private readonly TextBlock metrics = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock artReview = new()
     {
@@ -45,6 +59,8 @@ internal sealed class AnimationPreview : Window
     private bool suspended;
     private bool selecting;
     private bool changingMirror;
+    private double reactionDegrees;
+    private long? reactionTimestamp;
 
     internal AnimationPreview(CharacterPack pack, FrameCache cache, string? resourceError)
     {
@@ -70,6 +86,8 @@ internal sealed class AnimationPreview : Window
         AutomationProperties.SetName(target, "Клип назначения");
         AutomationProperties.SetName(speeds, "Скорость");
         AutomationProperties.SetName(zoom, "Масштаб");
+        AutomationProperties.SetName(reactionRate, "Вращение для проверки реакции, оборотов в секунду");
+        AutomationProperties.SetName(contactAngle, "Угол тела в полёте и при контакте, градусы");
         AutomationProperties.SetName(geometry, "Привязки и области кадра в JSON");
         play = MakeButton("Воспроизвести", Toggle);
         var controls = Row(Label("Клип"), clips, play,
@@ -96,8 +114,15 @@ internal sealed class AnimationPreview : Window
         grid.Children.Add(editor);
 
         var layout = new DockPanel { Margin = new Thickness(16) };
+        reactionControls = Row(Label("Вращение реакции"), reactionRate, reactionRateText);
+        reactionControls.Visibility = Visibility.Collapsed;
+        reactionRateText.Text = FormatReactionRate(reactionRate.Value);
+        contactControls = Row(Label("Угол тела"), contactAngle, contactAngleText);
+        contactControls.Visibility = Visibility.Collapsed;
         AddDocked(layout, controls, Dock.Top);
         AddDocked(layout, transitions, Dock.Top);
+        AddDocked(layout, reactionControls, Dock.Top);
+        AddDocked(layout, contactControls, Dock.Top);
         AddDocked(layout, Row(overlays, mirror), Dock.Top);
         AddDocked(layout, metrics, Dock.Top);
         AddDocked(layout, artReview, Dock.Top);
@@ -137,6 +162,7 @@ internal sealed class AnimationPreview : Window
             {
                 Pause();
                 player.Seek(id, 0);
+                reactionDegrees = 0;
                 RenderPose();
             }
         };
@@ -147,6 +173,17 @@ internal sealed class AnimationPreview : Window
             clock.Schedule();
         };
         zoom.SelectionChanged += (_, _) => RenderPose();
+        reactionRate.ValueChanged += (_, change) =>
+        {
+            AdvanceReactionAngle(change.OldValue, reactionTimestamp.HasValue);
+            reactionRateText.Text = FormatReactionRate(change.NewValue);
+            RenderPose();
+        };
+        contactAngle.ValueChanged += (_, change) =>
+        {
+            contactAngleText.Text = $"{change.NewValue:0}°";
+            RenderPose();
+        };
         overlays.Click += (_, _) => RenderPose();
         mirror.Click += (_, _) => { if (!changingMirror) RenderPose(); };
         follow.Click += (_, _) => player.FollowNext = follow.IsChecked == true;
@@ -181,6 +218,7 @@ internal sealed class AnimationPreview : Window
         physics?.SetSystemPaused(unavailable || tabs.SelectedItem != physicsTab);
         if (unavailable || tabs.SelectedItem == physicsTab)
         {
+            AdvanceReactionAngle(reactionRate.Value, false);
             clock.Stop(preserveElapsed: true);
             canvas.Clear();
             presentation.Dispose();
@@ -210,6 +248,7 @@ internal sealed class AnimationPreview : Window
 
     private void Pause()
     {
+        AdvanceReactionAngle(reactionRate.Value, false);
         isPlaying = false;
         clock.Stop(preserveElapsed: true);
         play.Content = "Воспроизвести";
@@ -265,13 +304,44 @@ internal sealed class AnimationPreview : Window
         changingMirror = false;
 
         var frame = edits.GetValueOrDefault(original, original);
+        var reaction = IsSpinReaction(clip.Id);
+        var contactArt = IsContactArt(clip.Id);
+        reactionControls.Visibility = reaction ? Visibility.Visible : Visibility.Collapsed;
+        contactControls.Visibility = contactArt ? Visibility.Visible : Visibility.Collapsed;
+        AdvanceReactionAngle(reactionRate.Value, reaction && isPlaying);
         try
         {
             var scale = new[] { 0.5, 1.0, 1.5, 2.0 }[zoom.SelectedIndex] / pack.PixelsPerDip;
+            var support = "Ground";
+            var offset = player.GroundOffset * scale;
+            if ((contactArt || reaction || frame.PreviewAngleDegrees is not null) &&
+                pack.Clips.TryGetValue("drag_idle", out var hanging))
+            {
+                var attachment = contactArt ? "CenterOfMass" : "GrabAnchor";
+                if (frame.Anchors.ContainsKey(attachment) &&
+                    hanging.Frames[0].Anchors.TryGetValue(attachment, out var neutralAttachment))
+                {
+                    support = attachment;
+                    offset += (neutralAttachment - hanging.Frames[0].Ground) * scale;
+                }
+            }
+            else if ((clip.Id.StartsWith("drag_swing_", StringComparison.Ordinal) ||
+                 clip.Id is "drag_laugh" or "drag_relax" or "drag_kick_legs" or "drag_reach_arms") &&
+                clip.Frames[0].Anchors.TryGetValue("GrabAnchor", out var neutralGrip) &&
+                frame.Anchors.ContainsKey("GrabAnchor"))
+            {
+                support = "GrabAnchor";
+                offset += (neutralGrip - clip.Frames[0].Ground) * scale;
+            }
+            var angle = contactArt ? contactAngle.Value : reaction ? reactionDegrees : PreviewAngle(clip, frame);
             presentation.Present(frame.Image, pixels => canvas.SetPose(pixels, frame, scale,
-                player.GroundOffset * scale, mirror.IsChecked == true, overlays.IsChecked == true));
+                offset, support, mirror.IsChecked == true, overlays.IsChecked == true, angle));
             if (isPlaying)
+            {
                 presentation.Prefetch(player.NextImage);
+                if ((reaction && reactionRate.Value != 0 || frame.PreviewAngleDegrees is not null) && !player.Completed)
+                    clock.Invalidate();
+            }
             else
                 presentation.CancelPrefetch();
         }
@@ -298,6 +368,35 @@ internal sealed class AnimationPreview : Window
         }
     }
 
+    private static bool IsSpinReaction(string id) =>
+        id is "drag_spin_laugh" or "drag_spin_dizzy_light" or "drag_spin_dizzy" or "drag_spin_dizzy_high";
+
+    private static bool IsContactArt(string id) =>
+        id is "release_collar" or "release_airborne" or "release_spin" or "fall" or "fall_fast" or "fall_spin" ||
+        id.StartsWith("land_", StringComparison.Ordinal);
+
+    private static string FormatReactionRate(double value) => $"{value:0.0} об/с";
+
+    private void AdvanceReactionAngle(double rate, bool running)
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (reactionTimestamp is { } previous)
+            reactionDegrees = (reactionDegrees + Stopwatch.GetElapsedTime(previous, now).TotalSeconds * 360 * rate) % 360;
+        reactionTimestamp = running ? now : null;
+    }
+
+    private double PreviewAngle(AnimationClip clip, AnimationFrame frame)
+    {
+        if (frame.PreviewAngleDegrees is not { } degrees)
+            return 0;
+        if (player.Completed)
+            return degrees;
+        var index = player.Index + 1;
+        var following = index < clip.Frames.Length ? clip.Frames[index] : clip.Loop ? clip.Frames[0] : null;
+        var next = following?.PreviewAngleDegrees ?? degrees;
+        return degrees + Math.IEEERemainder(next - degrees, 360) * (1 - player.RemainingMs / frame.DurationMs);
+    }
+
     private void ApplyGeometry()
     {
         Pause();
@@ -308,6 +407,9 @@ internal sealed class AnimationPreview : Window
             using var json = JsonDocument.Parse(geometry.Text);
             var (anchors, hitbox) = CharacterPack.ReadGeometry(json.RootElement.GetProperty("anchors"),
                 json.RootElement.GetProperty("hitbox"), frame.Image.Region);
+            if ((frame.PreviewAngleDegrees is not null || player.Clip is { } clip && IsSpinReaction(clip.Id)) &&
+                !anchors.ContainsKey("GrabAnchor"))
+                throw new InvalidDataException("Кадру вращения нужна привязка GrabAnchor.");
             edits[frame] = frame with { Anchors = anchors, Hitbox = hitbox };
             message.Text = "";
             RenderPose();
@@ -383,17 +485,21 @@ internal sealed class AnimationPreview : Window
         private BitmapSource? pixels;
         private AnimationFrame? frame;
         private Vector offset;
+        private string support = "Ground";
         private double scale;
+        private double angle;
         private bool mirrored;
         private bool overlay;
 
-        internal void SetPose(BitmapSource bitmap, AnimationFrame pose, double zoom, Vector groundOffset,
-            bool mirror, bool debug)
+        internal void SetPose(BitmapSource bitmap, AnimationFrame pose, double zoom, Vector placementOffset,
+            string supportAnchor, bool mirror, bool debug, double degrees)
         {
             pixels = bitmap;
             frame = pose;
-            offset = groundOffset;
+            offset = placementOffset;
+            support = supportAnchor;
             scale = zoom;
+            angle = degrees;
             mirrored = mirror;
             overlay = debug;
             InvalidateVisual();
@@ -413,11 +519,16 @@ internal sealed class AnimationPreview : Window
                 return;
             drawing.PushClip(new RectangleGeometry(viewport));
             var target = new Point(ActualWidth / 2, ActualHeight * 0.82) + offset;
-            var pose = new PoseTransform(frame, target, scale, mirrored);
+            var pose = new PoseTransform(frame, target, scale, mirrored, support, angle * Math.PI / 180);
+            var bounds = pose.UnrotatedBounds;
+            if (angle != 0)
+                drawing.PushTransform(new RotateTransform(angle, target.X, target.Y));
             if (mirrored)
-                drawing.PushTransform(new ScaleTransform(-1, 1, pose.Bounds.X + pose.Bounds.Width / 2, 0));
-            drawing.DrawImage(pixels, pose.Bounds);
+                drawing.PushTransform(new ScaleTransform(-1, 1, bounds.X + bounds.Width / 2, 0));
+            drawing.DrawImage(pixels, bounds);
             if (mirrored)
+                drawing.Pop();
+            if (angle != 0)
                 drawing.Pop();
             if (overlay)
                 DrawOverlay(drawing, pose);

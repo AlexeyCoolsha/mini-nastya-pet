@@ -1,0 +1,55 @@
+{
+  "id": "idle_neutral",
+  "playback": "loop",
+  "priority": 0,
+  "interruptPolicy": "restart",
+  "transitions": [],
+  "allowMirror": false,
+  "frames": [
+    {
+      "image": "animations/idle/01.png",
+      "anchors": {
+        "BodyAnchor": [
+          110,
+          171
+        ],
+        "CenterOfMass": [
+          110,
+          171
+        ],
+        "FootAnchor": [
+          110,
+          300
+        ],
+        "HeadAnchor": [
+          110,
+          50
+        ],
+        "CollarAnchor": [
+          110,
+          104
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 72,
+          "y": 19,
+          "width": 77,
+          "height": 281
+        },
+        "head": {
+          "x": 95,
+          "y": 30,
+          "width": 30,
+          "height": 39
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 2500
+    }
+  ]
+}

@@ -1,0 +1,730 @@
+{
+  "id": "dizzy_stumble",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "playback": "once",
+  "transitions": [],
+  "frames": [
+    {
+      "image": "animations/grab/e04b-15/stumble/01.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.83,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          108.15,
+          299.51
+        ],
+        "HeadAnchor": [
+          120.0,
+          67.25
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 78,
+          "y": 28,
+          "width": 85,
+          "height": 275
+        },
+        "collar": {
+          "x": 96.83,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 68
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/02.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.83,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          107.36,
+          299.51
+        ],
+        "HeadAnchor": [
+          119.21,
+          67.25
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 71,
+          "y": 28,
+          "width": 97,
+          "height": 275
+        },
+        "collar": {
+          "x": 96.83,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 61
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/03.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.83,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          107.36,
+          299.51
+        ],
+        "HeadAnchor": [
+          120.0,
+          68.04
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 57,
+          "y": 29,
+          "width": 118,
+          "height": 274
+        },
+        "collar": {
+          "x": 96.83,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 58
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/04.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.83,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          108.15,
+          298.72
+        ],
+        "HeadAnchor": [
+          124.74,
+          66.46
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 40,
+          "y": 28,
+          "width": 143,
+          "height": 274
+        },
+        "collar": {
+          "x": 96.83,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 52
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/05.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.57,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          115.26,
+          299.51
+        ],
+        "HeadAnchor": [
+          136.59,
+          67.25
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 41,
+          "y": 28,
+          "width": 163,
+          "height": 275
+        },
+        "collar": {
+          "x": 101.57,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 48
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/06.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.57,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          132.64,
+          299.51
+        ],
+        "HeadAnchor": [
+          132.64,
+          67.25
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 37,
+          "y": 28,
+          "width": 163,
+          "height": 275
+        },
+        "collar": {
+          "x": 101.57,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 51
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/07.png",
+      "anchors": {
+        "CollarAnchor": [
+          108.15,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          135.8,
+          299.51
+        ],
+        "HeadAnchor": [
+          131.06,
+          66.46
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 39,
+          "y": 28,
+          "width": 167,
+          "height": 275
+        },
+        "collar": {
+          "x": 103.15,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 59
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/08.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.41,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          101.83,
+          300.3
+        ],
+        "HeadAnchor": [
+          124.74,
+          65.67
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 40,
+          "y": 27,
+          "width": 164,
+          "height": 277
+        },
+        "collar": {
+          "x": 98.41,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 66
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/09.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.41,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          103.41,
+          301.88
+        ],
+        "HeadAnchor": [
+          123.16,
+          67.25
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 44,
+          "y": 28,
+          "width": 160,
+          "height": 277
+        },
+        "collar": {
+          "x": 98.41,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 62
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/10.png",
+      "anchors": {
+        "CollarAnchor": [
+          98.67,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          99.46,
+          301.88
+        ],
+        "HeadAnchor": [
+          113.68,
+          67.25
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 43,
+          "y": 28,
+          "width": 155,
+          "height": 277
+        },
+        "collar": {
+          "x": 93.67,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 56
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/11.png",
+      "anchors": {
+        "CollarAnchor": [
+          99.46,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          127.11,
+          301.88
+        ],
+        "HeadAnchor": [
+          110.52,
+          68.04
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 41,
+          "y": 29,
+          "width": 153,
+          "height": 276
+        },
+        "collar": {
+          "x": 94.46,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/12.png",
+      "anchors": {
+        "CollarAnchor": [
+          98.67,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          82.87,
+          301.88
+        ],
+        "HeadAnchor": [
+          110.52,
+          67.25
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 41,
+          "y": 29,
+          "width": 155,
+          "height": 276
+        },
+        "collar": {
+          "x": 93.67,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 60
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/13.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.04,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          95.51,
+          304.25
+        ],
+        "HeadAnchor": [
+          116.05,
+          68.83
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 44,
+          "y": 30,
+          "width": 152,
+          "height": 278
+        },
+        "collar": {
+          "x": 96.04,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 74
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/14.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.83,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          105.78,
+          305.04
+        ],
+        "HeadAnchor": [
+          118.42,
+          69.62
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 54,
+          "y": 31,
+          "width": 127,
+          "height": 277
+        },
+        "collar": {
+          "x": 96.83,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 81
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/15.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.04,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          105.78,
+          305.04
+        ],
+        "HeadAnchor": [
+          117.63,
+          69.62
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 69,
+          "y": 31,
+          "width": 98,
+          "height": 277
+        },
+        "collar": {
+          "x": 96.04,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 92
+    },
+    {
+      "image": "animations/grab/e04b-15/stumble/16.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.62,
+          107.54
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          108.15,
+          305.04
+        ],
+        "HeadAnchor": [
+          120.0,
+          69.62
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 31,
+          "width": 84,
+          "height": 277
+        },
+        "collar": {
+          "x": 97.62,
+          "y": 102.54,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 97
+    }
+  ]
+}

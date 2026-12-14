@@ -1,0 +1,1021 @@
+{
+  "id": "drag_reach_arms",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "transitions": [],
+  "playback": "once",
+  "nextClipId": "drag_idle",
+  "frames": [
+    {
+      "image": "animations/grab/e04b-01/12.png",
+      "anchors": {
+        "GrabAnchor": [
+          142.55,
+          43.9
+        ],
+        "CollarAnchor": [
+          138.7,
+          111.55
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          112.85,
+          307.9
+        ],
+        "HeadAnchor": [
+          116.7,
+          80.75
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 42,
+          "width": 86,
+          "height": 270
+        },
+        "collar": {
+          "x": 133.7,
+          "y": 106.55,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 95
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/01.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.32,
+          33.76
+        ],
+        "CollarAnchor": [
+          145.84,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          299.0
+        ],
+        "HeadAnchor": [
+          118.48,
+          74.8
+        ],
+        "HandLeft": [
+          87.32,
+          188.04
+        ],
+        "HandRight": [
+          151.92,
+          188.04
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 77,
+          "y": 32,
+          "width": 87,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 82
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/02.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.56,
+          33.76
+        ],
+        "CollarAnchor": [
+          145.08,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          128.36,
+          299.76
+        ],
+        "HeadAnchor": [
+          117.72,
+          74.8
+        ],
+        "HandLeft": [
+          78.2,
+          180.44
+        ],
+        "HandRight": [
+          150.4,
+          188.04
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 71,
+          "y": 32,
+          "width": 92,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.08,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 69
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/03.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.32,
+          33.76
+        ],
+        "CollarAnchor": [
+          145.84,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          299.76
+        ],
+        "HeadAnchor": [
+          118.48,
+          74.8
+        ],
+        "HandLeft": [
+          66.8,
+          176.64
+        ],
+        "HandRight": [
+          151.16,
+          188.04
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 58,
+          "y": 32,
+          "width": 105,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 67
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/04.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.56,
+          33.76
+        ],
+        "CollarAnchor": [
+          145.08,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          299.76
+        ],
+        "HeadAnchor": [
+          117.72,
+          74.8
+        ],
+        "HandLeft": [
+          56.16,
+          170.56
+        ],
+        "HandRight": [
+          150.4,
+          188.04
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 46,
+          "y": 32,
+          "width": 117,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.08,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 61
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/05.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.32,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.84,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          298.24
+        ],
+        "HeadAnchor": [
+          118.48,
+          74.04
+        ],
+        "HandLeft": [
+          58.44,
+          162.96
+        ],
+        "HandRight": [
+          151.16,
+          187.28
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 44,
+          "y": 31,
+          "width": 120,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 78
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/06.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.56,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.08,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          128.36,
+          298.24
+        ],
+        "HeadAnchor": [
+          117.72,
+          74.04
+        ],
+        "HandLeft": [
+          63.76,
+          164.48
+        ],
+        "HandRight": [
+          150.4,
+          187.28
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 50,
+          "y": 31,
+          "width": 113,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.08,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 76
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/07.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.32,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.84,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          298.24
+        ],
+        "HeadAnchor": [
+          118.48,
+          74.04
+        ],
+        "HandLeft": [
+          71.36,
+          172.84
+        ],
+        "HandRight": [
+          151.16,
+          187.28
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 65,
+          "y": 32,
+          "width": 98,
+          "height": 269
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 68
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/08.png",
+      "anchors": {
+        "GrabAnchor": [
+          142.8,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.08,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          128.36,
+          298.24
+        ],
+        "HeadAnchor": [
+          117.72,
+          74.04
+        ],
+        "HandLeft": [
+          80.48,
+          179.68
+        ],
+        "HandRight": [
+          150.4,
+          187.28
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 74,
+          "y": 32,
+          "width": 89,
+          "height": 269
+        },
+        "collar": {
+          "x": 140.08,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 85
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/09.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.32,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.84,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          298.24
+        ],
+        "HeadAnchor": [
+          118.48,
+          74.04
+        ],
+        "HandLeft": [
+          87.32,
+          188.04
+        ],
+        "HandRight": [
+          151.92,
+          187.28
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 77,
+          "y": 31,
+          "width": 87,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 70
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/10.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.56,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.08,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          128.36,
+          296.72
+        ],
+        "HeadAnchor": [
+          117.72,
+          74.04
+        ],
+        "HandLeft": [
+          86.56,
+          187.28
+        ],
+        "HandRight": [
+          155.72,
+          184.24
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 76,
+          "y": 31,
+          "width": 87,
+          "height": 267
+        },
+        "collar": {
+          "x": 140.08,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 88
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/11.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.32,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.84,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          295.96
+        ],
+        "HeadAnchor": [
+          118.48,
+          74.04
+        ],
+        "HandLeft": [
+          88.08,
+          187.28
+        ],
+        "HandRight": [
+          158.76,
+          183.48
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 76,
+          "y": 31,
+          "width": 91,
+          "height": 268
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 72
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/12.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.56,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.08,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.12,
+          295.96
+        ],
+        "HeadAnchor": [
+          117.72,
+          74.04
+        ],
+        "HandLeft": [
+          86.56,
+          186.52
+        ],
+        "HandRight": [
+          161.8,
+          181.2
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 75,
+          "y": 31,
+          "width": 95,
+          "height": 268
+        },
+        "collar": {
+          "x": 140.08,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 78
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/13.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.32,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.84,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.88,
+          295.2
+        ],
+        "HeadAnchor": [
+          118.48,
+          74.04
+        ],
+        "HandLeft": [
+          87.32,
+          187.28
+        ],
+        "HandRight": [
+          158.76,
+          182.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 77,
+          "y": 31,
+          "width": 88,
+          "height": 267
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 75
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/14.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.56,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.08,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          297.48
+        ],
+        "HeadAnchor": [
+          117.72,
+          74.04
+        ],
+        "HandLeft": [
+          86.56,
+          187.28
+        ],
+        "HandRight": [
+          151.16,
+          186.52
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 76,
+          "y": 31,
+          "width": 87,
+          "height": 269
+        },
+        "collar": {
+          "x": 140.08,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 83
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/15.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.32,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.84,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          129.12,
+          296.72
+        ],
+        "HeadAnchor": [
+          118.48,
+          74.04
+        ],
+        "HandLeft": [
+          87.32,
+          187.28
+        ],
+        "HandRight": [
+          151.92,
+          186.52
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 76,
+          "y": 31,
+          "width": 87,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 98
+    },
+    {
+      "image": "animations/grab/e04b-09/reach_arms/16.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.56,
+          32.24
+        ],
+        "CollarAnchor": [
+          145.08,
+          105.2
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          128.36,
+          296.72
+        ],
+        "HeadAnchor": [
+          117.72,
+          74.04
+        ],
+        "HandLeft": [
+          86.56,
+          187.28
+        ],
+        "HandRight": [
+          150.4,
+          186.52
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 75,
+          "y": 31,
+          "width": 88,
+          "height": 270
+        },
+        "collar": {
+          "x": 140.08,
+          "y": 100.2,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 108
+    },
+    {
+      "image": "animations/grab/e04b-01/12.png",
+      "anchors": {
+        "GrabAnchor": [
+          142.55,
+          43.9
+        ],
+        "CollarAnchor": [
+          138.7,
+          111.55
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          112.85,
+          307.9
+        ],
+        "HeadAnchor": [
+          116.7,
+          80.75
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 42,
+          "width": 86,
+          "height": 270
+        },
+        "collar": {
+          "x": 133.7,
+          "y": 106.55,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 140
+    }
+  ]
+}

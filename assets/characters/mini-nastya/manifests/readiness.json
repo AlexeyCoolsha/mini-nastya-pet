@@ -1,0 +1,1498 @@
+{
+  "catalogSections": [
+    "10.1",
+    "10.2",
+    "10.3"
+  ],
+  "clips": {
+    "idle_neutral": {
+      "state": "verified",
+      "clip": "manifests/clips/idle_neutral.json",
+      "images": [
+        "animations/idle/01.png"
+      ]
+    },
+    "blink": {
+      "state": "verified",
+      "clip": "manifests/clips/blink.json",
+      "images": [
+        "animations/idle/01.png",
+        "animations/idle/03.png",
+        "animations/idle/04.png"
+      ]
+    },
+    "look_up": {
+      "state": "verified",
+      "clip": "manifests/clips/look_up.json",
+      "images": [
+        "animations/idle/01.png",
+        "animations/look/01.png"
+      ]
+    },
+    "look_right": {
+      "state": "verified",
+      "clip": "manifests/clips/look_right.json",
+      "images": [
+        "animations/idle/01.png",
+        "animations/look/02.png"
+      ]
+    },
+    "look_down": {
+      "state": "verified",
+      "clip": "manifests/clips/look_down.json",
+      "images": [
+        "animations/idle/01.png",
+        "animations/look/03.png"
+      ]
+    },
+    "look_left": {
+      "state": "verified",
+      "clip": "manifests/clips/look_left.json",
+      "images": [
+        "animations/idle/01.png",
+        "animations/look/04.png"
+      ]
+    },
+    "run_left": {
+      "state": "needs_rework",
+      "reason": "В исходных позах бега голова непропорционально крупная относительно торса и ног v2. Перерисовать цикл и повторить приёмку на E07B.",
+      "clip": "manifests/clips/run_left.json",
+      "images": [
+        "animations/movement/left/01.png",
+        "animations/movement/left/02.png",
+        "animations/movement/left/03.png",
+        "animations/movement/left/05.png",
+        "animations/movement/left/06.png",
+        "animations/movement/left/07.png"
+      ]
+    },
+    "run_right": {
+      "state": "needs_rework",
+      "reason": "В исходных позах бега голова непропорционально крупная относительно торса и ног v2. Перерисовать цикл и повторить приёмку на E07B.",
+      "clip": "manifests/clips/run_right.json",
+      "images": [
+        "animations/movement/right/01.png",
+        "animations/movement/right/02.png",
+        "animations/movement/right/03.png",
+        "animations/movement/right/05.png",
+        "animations/movement/right/06.png",
+        "animations/movement/right/07.png"
+      ]
+    },
+    "idle_smile": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "idle_breathing": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "idle_weight_shift": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "blink_slow": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "double_blink": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "head_tilt_left": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "head_tilt_right": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "adjust_hair": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "stretch_arms": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "stretch_back": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "yawn": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "sigh_relaxed": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "hands_behind_back": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "look_up_left": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "look_up_right": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "look_down_left": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "look_down_right": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "look_center": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "look_around": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "look_over_shoulder": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "look_at_cursor": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "follow_cursor_slow": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "curious_lean": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "peek_left": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "peek_right": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "peek_up": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "peek_from_window": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "search_something": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "surprised_notice": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "walk_start": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "walk_left": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "walk_right": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "walk_stop": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "turn_left": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "turn_right": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "run_start": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "run_stop": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "tiptoe": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "step_back": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "small_hop": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "jump_prepare": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "jump_up": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "jump_apex": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "jump_fall": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "jump_land": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "stumble": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "regain_balance": {
+      "state": "missing",
+      "reason": "Outside the selected E02C baseline."
+    },
+    "grab_start": {
+      "state": "candidate",
+      "clip": "manifests/clips/grab_start.json",
+      "reason": "Серия E04B-01 для проверки. Подключение к взаимодействию относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/01.png",
+        "animations/grab/e04b-01/02.png",
+        "animations/grab/e04b-01/03.png",
+        "animations/grab/e04b-01/04.png",
+        "animations/grab/e04b-01/05.png",
+        "animations/grab/e04b-01/06.png",
+        "animations/grab/e04b-01/07.png",
+        "animations/grab/e04b-01/08.png",
+        "animations/grab/e04b-01/09.png",
+        "animations/grab/e04b-01/10.png",
+        "animations/grab/e04b-01/11.png",
+        "animations/grab/e04b-01/12.png"
+      ]
+    },
+    "drag_idle": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_idle.json",
+      "reason": "Серия E04B-01 для проверки. Подключение к взаимодействию относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png"
+      ]
+    },
+    "drag_left": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_left.json",
+      "reason": "E04B-02, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-02/left/01.png",
+        "animations/grab/e04b-02/left/02.png",
+        "animations/grab/e04b-02/left/03.png",
+        "animations/grab/e04b-02/left/04.png",
+        "animations/grab/e04b-02/left/05.png",
+        "animations/grab/e04b-02/left/06.png",
+        "animations/grab/e04b-02/left/07.png",
+        "animations/grab/e04b-02/left/08.png",
+        "animations/grab/e04b-02/left/09.png",
+        "animations/grab/e04b-02/left/10.png",
+        "animations/grab/e04b-02/left/11.png",
+        "animations/grab/e04b-02/left/12.png"
+      ]
+    },
+    "drag_left_light": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_left_light.json",
+      "reason": "E04B-02, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-02/left/04.png"
+      ]
+    },
+    "drag_left_medium": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_left_medium.json",
+      "reason": "E04B-02, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-02/left/06.png"
+      ]
+    },
+    "drag_left_strong": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_left_strong.json",
+      "reason": "E04B-02, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-02/left/07.png"
+      ]
+    },
+    "drag_right": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_right.json",
+      "reason": "E04B-02, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-02/right/01.png",
+        "animations/grab/e04b-02/right/02.png",
+        "animations/grab/e04b-02/right/03.png",
+        "animations/grab/e04b-02/right/04.png",
+        "animations/grab/e04b-02/right/05.png",
+        "animations/grab/e04b-02/right/06.png",
+        "animations/grab/e04b-02/right/07.png",
+        "animations/grab/e04b-02/right/08.png",
+        "animations/grab/e04b-02/right/09.png",
+        "animations/grab/e04b-02/right/10.png",
+        "animations/grab/e04b-02/right/11.png",
+        "animations/grab/e04b-02/right/12.png"
+      ]
+    },
+    "drag_right_light": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_right_light.json",
+      "reason": "E04B-02, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-02/right/04.png"
+      ]
+    },
+    "drag_right_medium": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_right_medium.json",
+      "reason": "E04B-02, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-02/right/06.png"
+      ]
+    },
+    "drag_right_strong": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_right_strong.json",
+      "reason": "E04B-02, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-02/right/07.png"
+      ]
+    },
+    "drag_up": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_up.json",
+      "reason": "E04B-03, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-03/up/01.png",
+        "animations/grab/e04b-03/up/02.png",
+        "animations/grab/e04b-03/up/03.png",
+        "animations/grab/e04b-03/up/04.png",
+        "animations/grab/e04b-03/up/05.png",
+        "animations/grab/e04b-03/up/06.png",
+        "animations/grab/e04b-03/up/07.png",
+        "animations/grab/e04b-03/up/08.png",
+        "animations/grab/e04b-03/up/09.png",
+        "animations/grab/e04b-03/up/10.png",
+        "animations/grab/e04b-03/up/11.png",
+        "animations/grab/e04b-03/up/12.png"
+      ]
+    },
+    "drag_down": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_down.json",
+      "reason": "E04B-03, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-03/down/01.png",
+        "animations/grab/e04b-03/down/02.png",
+        "animations/grab/e04b-03/down/03.png",
+        "animations/grab/e04b-03/down/04.png",
+        "animations/grab/e04b-03/down/05.png",
+        "animations/grab/e04b-03/down/06.png",
+        "animations/grab/e04b-03/down/07.png",
+        "animations/grab/e04b-03/down/08.png",
+        "animations/grab/e04b-03/down/09.png",
+        "animations/grab/e04b-03/down/10.png",
+        "animations/grab/e04b-03/down/11.png",
+        "animations/grab/e04b-03/down/12.png"
+      ]
+    },
+    "drag_up_left": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_up_left.json",
+      "reason": "E04B-04, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-04/up_left/01.png",
+        "animations/grab/e04b-04/up_left/02.png",
+        "animations/grab/e04b-04/up_left/03.png",
+        "animations/grab/e04b-04/up_left/04.png",
+        "animations/grab/e04b-04/up_left/05.png",
+        "animations/grab/e04b-04/up_left/06.png",
+        "animations/grab/e04b-04/up_left/07.png",
+        "animations/grab/e04b-04/up_left/08.png",
+        "animations/grab/e04b-04/up_left/09.png",
+        "animations/grab/e04b-04/up_left/10.png",
+        "animations/grab/e04b-04/up_left/11.png",
+        "animations/grab/e04b-04/up_left/12.png"
+      ]
+    },
+    "drag_up_right": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_up_right.json",
+      "reason": "E04B-04, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-04/up_right/01.png",
+        "animations/grab/e04b-04/up_right/02.png",
+        "animations/grab/e04b-04/up_right/03.png",
+        "animations/grab/e04b-04/up_right/04.png",
+        "animations/grab/e04b-04/up_right/05.png",
+        "animations/grab/e04b-04/up_right/06.png",
+        "animations/grab/e04b-04/up_right/07.png",
+        "animations/grab/e04b-04/up_right/08.png",
+        "animations/grab/e04b-04/up_right/09.png",
+        "animations/grab/e04b-04/up_right/10.png",
+        "animations/grab/e04b-04/up_right/11.png",
+        "animations/grab/e04b-04/up_right/12.png"
+      ]
+    },
+    "drag_down_left": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_down_left.json",
+      "reason": "E04B-05, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-05/down_left/01.png",
+        "animations/grab/e04b-05/down_left/02.png",
+        "animations/grab/e04b-05/down_left/03.png",
+        "animations/grab/e04b-05/down_left/04.png",
+        "animations/grab/e04b-05/down_left/05.png",
+        "animations/grab/e04b-05/down_left/06.png",
+        "animations/grab/e04b-05/down_left/07.png",
+        "animations/grab/e04b-05/down_left/08.png",
+        "animations/grab/e04b-05/down_left/09.png",
+        "animations/grab/e04b-05/down_left/10.png",
+        "animations/grab/e04b-05/down_left/11.png",
+        "animations/grab/e04b-05/down_left/12.png"
+      ]
+    },
+    "drag_down_right": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_down_right.json",
+      "reason": "E04B-05, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-05/down_right/01.png",
+        "animations/grab/e04b-05/down_right/02.png",
+        "animations/grab/e04b-05/down_right/03.png",
+        "animations/grab/e04b-05/down_right/04.png",
+        "animations/grab/e04b-05/down_right/05.png",
+        "animations/grab/e04b-05/down_right/06.png",
+        "animations/grab/e04b-05/down_right/07.png",
+        "animations/grab/e04b-05/down_right/08.png",
+        "animations/grab/e04b-05/down_right/09.png",
+        "animations/grab/e04b-05/down_right/10.png",
+        "animations/grab/e04b-05/down_right/11.png",
+        "animations/grab/e04b-05/down_right/12.png"
+      ]
+    },
+    "drag_swing_left": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_swing_left.json",
+      "reason": "E04B-06, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-06/swing_left/01.png",
+        "animations/grab/e04b-06/swing_left/02.png",
+        "animations/grab/e04b-06/swing_left/03.png",
+        "animations/grab/e04b-06/swing_left/04.png",
+        "animations/grab/e04b-06/swing_left/05.png",
+        "animations/grab/e04b-06/swing_left/06.png",
+        "animations/grab/e04b-06/swing_left/07.png",
+        "animations/grab/e04b-06/swing_left/08.png",
+        "animations/grab/e04b-06/swing_left/09.png",
+        "animations/grab/e04b-06/swing_left/10.png",
+        "animations/grab/e04b-06/swing_left/11.png",
+        "animations/grab/e04b-06/swing_left/12.png"
+      ]
+    },
+    "drag_swing_right": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_swing_right.json",
+      "reason": "E04B-06, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-06/swing_right/01.png",
+        "animations/grab/e04b-06/swing_right/02.png",
+        "animations/grab/e04b-06/swing_right/03.png",
+        "animations/grab/e04b-06/swing_right/04.png",
+        "animations/grab/e04b-06/swing_right/05.png",
+        "animations/grab/e04b-06/swing_right/06.png",
+        "animations/grab/e04b-06/swing_right/07.png",
+        "animations/grab/e04b-06/swing_right/08.png",
+        "animations/grab/e04b-06/swing_right/09.png",
+        "animations/grab/e04b-06/swing_right/10.png",
+        "animations/grab/e04b-06/swing_right/11.png",
+        "animations/grab/e04b-06/swing_right/12.png"
+      ]
+    },
+    "drag_swing_forward": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_swing_forward.json",
+      "reason": "E04B-07, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-07/swing_forward/01.png",
+        "animations/grab/e04b-07/swing_forward/02.png",
+        "animations/grab/e04b-07/swing_forward/03.png",
+        "animations/grab/e04b-07/swing_forward/04.png",
+        "animations/grab/e04b-07/swing_forward/05.png",
+        "animations/grab/e04b-07/swing_forward/06.png",
+        "animations/grab/e04b-07/swing_forward/07.png",
+        "animations/grab/e04b-07/swing_forward/08.png",
+        "animations/grab/e04b-07/swing_forward/09.png",
+        "animations/grab/e04b-07/swing_forward/10.png",
+        "animations/grab/e04b-07/swing_forward/11.png",
+        "animations/grab/e04b-07/swing_forward/12.png"
+      ]
+    },
+    "drag_swing_backward": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_swing_backward.json",
+      "reason": "E04B-07, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-07/swing_backward/01.png",
+        "animations/grab/e04b-07/swing_backward/02.png",
+        "animations/grab/e04b-07/swing_backward/03.png",
+        "animations/grab/e04b-07/swing_backward/04.png",
+        "animations/grab/e04b-07/swing_backward/05.png",
+        "animations/grab/e04b-07/swing_backward/06.png",
+        "animations/grab/e04b-07/swing_backward/07.png",
+        "animations/grab/e04b-07/swing_backward/08.png",
+        "animations/grab/e04b-07/swing_backward/09.png",
+        "animations/grab/e04b-07/swing_backward/10.png",
+        "animations/grab/e04b-07/swing_backward/11.png",
+        "animations/grab/e04b-07/swing_backward/12.png"
+      ]
+    },
+    "drag_laugh": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_laugh.json",
+      "reason": "E04B-08, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-08/laugh/01.png",
+        "animations/grab/e04b-08/laugh/02.png",
+        "animations/grab/e04b-08/laugh/03.png",
+        "animations/grab/e04b-08/laugh/04.png",
+        "animations/grab/e04b-08/laugh/05.png",
+        "animations/grab/e04b-08/laugh/06.png",
+        "animations/grab/e04b-08/laugh/07.png",
+        "animations/grab/e04b-08/laugh/08.png",
+        "animations/grab/e04b-08/laugh/09.png",
+        "animations/grab/e04b-08/laugh/10.png",
+        "animations/grab/e04b-08/laugh/11.png",
+        "animations/grab/e04b-08/laugh/12.png",
+        "animations/grab/e04b-08/laugh/13.png",
+        "animations/grab/e04b-08/laugh/14.png",
+        "animations/grab/e04b-08/laugh/15.png",
+        "animations/grab/e04b-08/laugh/16.png"
+      ]
+    },
+    "drag_relax": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_relax.json",
+      "reason": "E04B-08, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-08/relax/01.png",
+        "animations/grab/e04b-08/relax/02.png",
+        "animations/grab/e04b-08/relax/03.png",
+        "animations/grab/e04b-08/relax/04.png",
+        "animations/grab/e04b-08/relax/05.png",
+        "animations/grab/e04b-08/relax/06.png",
+        "animations/grab/e04b-08/relax/07.png",
+        "animations/grab/e04b-08/relax/08.png",
+        "animations/grab/e04b-08/relax/09.png",
+        "animations/grab/e04b-08/relax/10.png",
+        "animations/grab/e04b-08/relax/11.png",
+        "animations/grab/e04b-08/relax/12.png",
+        "animations/grab/e04b-08/relax/13.png",
+        "animations/grab/e04b-08/relax/14.png",
+        "animations/grab/e04b-08/relax/15.png",
+        "animations/grab/e04b-08/relax/16.png"
+      ]
+    },
+    "drag_kick_legs": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_kick_legs.json",
+      "reason": "E04B-09, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-09/kick_legs/01.png",
+        "animations/grab/e04b-09/kick_legs/02.png",
+        "animations/grab/e04b-09/kick_legs/03.png",
+        "animations/grab/e04b-09/kick_legs/04.png",
+        "animations/grab/e04b-09/kick_legs/05.png",
+        "animations/grab/e04b-09/kick_legs/06.png",
+        "animations/grab/e04b-09/kick_legs/07.png",
+        "animations/grab/e04b-09/kick_legs/08.png",
+        "animations/grab/e04b-09/kick_legs/09.png",
+        "animations/grab/e04b-09/kick_legs/10.png",
+        "animations/grab/e04b-09/kick_legs/11.png",
+        "animations/grab/e04b-09/kick_legs/12.png",
+        "animations/grab/e04b-09/kick_legs/13.png",
+        "animations/grab/e04b-09/kick_legs/14.png",
+        "animations/grab/e04b-09/kick_legs/15.png",
+        "animations/grab/e04b-09/kick_legs/16.png"
+      ]
+    },
+    "drag_reach_arms": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_reach_arms.json",
+      "reason": "E04B-09, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-09/reach_arms/01.png",
+        "animations/grab/e04b-09/reach_arms/02.png",
+        "animations/grab/e04b-09/reach_arms/03.png",
+        "animations/grab/e04b-09/reach_arms/04.png",
+        "animations/grab/e04b-09/reach_arms/05.png",
+        "animations/grab/e04b-09/reach_arms/06.png",
+        "animations/grab/e04b-09/reach_arms/07.png",
+        "animations/grab/e04b-09/reach_arms/08.png",
+        "animations/grab/e04b-09/reach_arms/09.png",
+        "animations/grab/e04b-09/reach_arms/10.png",
+        "animations/grab/e04b-09/reach_arms/11.png",
+        "animations/grab/e04b-09/reach_arms/12.png",
+        "animations/grab/e04b-09/reach_arms/13.png",
+        "animations/grab/e04b-09/reach_arms/14.png",
+        "animations/grab/e04b-09/reach_arms/15.png",
+        "animations/grab/e04b-09/reach_arms/16.png"
+      ]
+    },
+    "drag_spin_start": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_spin_start.json",
+      "reason": "E04B-10, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-10/spin_transition/01.png",
+        "animations/grab/e04b-10/spin_transition/02.png",
+        "animations/grab/e04b-10/spin_transition/03.png",
+        "animations/grab/e04b-10/spin_transition/04.png",
+        "animations/grab/e04b-10/spin_transition/05.png",
+        "animations/grab/e04b-10/spin_transition/06.png",
+        "animations/grab/e04b-10/spin_transition/07.png",
+        "animations/grab/e04b-10/spin_transition/08.png",
+        "animations/grab/e04b-10/spin_slow/04.png"
+      ]
+    },
+    "drag_spin_slow": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_spin_slow.json",
+      "reason": "E04B-10, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-10/spin_slow/04.png",
+        "animations/grab/e04b-10/spin_slow/05.png",
+        "animations/grab/e04b-10/spin_slow/06.png",
+        "animations/grab/e04b-10/spin_slow/07.png",
+        "animations/grab/e04b-10/spin_slow/08.png",
+        "animations/grab/e04b-10/spin_slow/09.png",
+        "animations/grab/e04b-10/spin_slow/10.png",
+        "animations/grab/e04b-10/spin_slow/11.png",
+        "animations/grab/e04b-10/spin_slow/12.png",
+        "animations/grab/e04b-10/spin_slow/13.png",
+        "animations/grab/e04b-10/spin_slow/14.png",
+        "animations/grab/e04b-10/spin_slow/15.png",
+        "animations/grab/e04b-10/spin_slow/16.png",
+        "animations/grab/e04b-10/spin_slow/01.png",
+        "animations/grab/e04b-10/spin_slow/02.png",
+        "animations/grab/e04b-10/spin_slow/03.png"
+      ]
+    },
+    "drag_spin_fast": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_spin_fast.json",
+      "reason": "E04B-10, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-10/spin_slow/04.png",
+        "animations/grab/e04b-10/spin_fast/01.png",
+        "animations/grab/e04b-10/spin_fast/02.png",
+        "animations/grab/e04b-10/spin_fast/03.png",
+        "animations/grab/e04b-10/spin_fast/04.png",
+        "animations/grab/e04b-10/spin_fast/05.png",
+        "animations/grab/e04b-10/spin_fast/06.png",
+        "animations/grab/e04b-10/spin_fast/07.png",
+        "animations/grab/e04b-10/spin_fast/08.png",
+        "animations/grab/e04b-10/spin_fast/09.png",
+        "animations/grab/e04b-10/spin_fast/10.png",
+        "animations/grab/e04b-10/spin_fast/11.png",
+        "animations/grab/e04b-10/spin_fast/12.png",
+        "animations/grab/e04b-10/spin_fast/13.png",
+        "animations/grab/e04b-10/spin_fast/14.png",
+        "animations/grab/e04b-10/spin_fast/15.png",
+        "animations/grab/e04b-10/spin_fast/16.png"
+      ]
+    },
+    "drag_spin_stop": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_spin_stop.json",
+      "reason": "E04B-10, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-10/spin_slow/04.png",
+        "animations/grab/e04b-10/spin_transition/09.png",
+        "animations/grab/e04b-10/spin_transition/10.png",
+        "animations/grab/e04b-10/spin_transition/11.png",
+        "animations/grab/e04b-10/spin_transition/12.png",
+        "animations/grab/e04b-10/spin_transition/13.png",
+        "animations/grab/e04b-10/spin_transition/14.png",
+        "animations/grab/e04b-10/spin_transition/15.png",
+        "animations/grab/e04b-10/spin_transition/16.png",
+        "animations/grab/e04b-01/12.png"
+      ]
+    },
+    "drag_spin_laugh": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_spin_laugh.json",
+      "reason": "E04B-11, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-11/spin_laugh/01.png",
+        "animations/grab/e04b-11/spin_laugh/02.png",
+        "animations/grab/e04b-11/spin_laugh/03.png",
+        "animations/grab/e04b-11/spin_laugh/04.png",
+        "animations/grab/e04b-11/spin_laugh/05.png",
+        "animations/grab/e04b-11/spin_laugh/06.png",
+        "animations/grab/e04b-11/spin_laugh/07.png",
+        "animations/grab/e04b-11/spin_laugh/08.png",
+        "animations/grab/e04b-11/spin_laugh/09.png",
+        "animations/grab/e04b-11/spin_laugh/10.png",
+        "animations/grab/e04b-11/spin_laugh/11.png",
+        "animations/grab/e04b-11/spin_laugh/12.png",
+        "animations/grab/e04b-11/spin_laugh/13.png",
+        "animations/grab/e04b-11/spin_laugh/14.png",
+        "animations/grab/e04b-11/spin_laugh/15.png",
+        "animations/grab/e04b-11/spin_laugh/16.png"
+      ]
+    },
+    "drag_spin_dizzy_light": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_spin_dizzy_light.json",
+      "reason": "E04B-11, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-11/spin_dizzy_light/01.png",
+        "animations/grab/e04b-11/spin_dizzy_light/02.png",
+        "animations/grab/e04b-11/spin_dizzy_light/03.png",
+        "animations/grab/e04b-11/spin_dizzy_light/04.png",
+        "animations/grab/e04b-11/spin_dizzy_light/05.png",
+        "animations/grab/e04b-11/spin_dizzy_light/06.png",
+        "animations/grab/e04b-11/spin_dizzy_light/07.png",
+        "animations/grab/e04b-11/spin_dizzy_light/08.png",
+        "animations/grab/e04b-11/spin_dizzy_light/09.png",
+        "animations/grab/e04b-11/spin_dizzy_light/10.png",
+        "animations/grab/e04b-11/spin_dizzy_light/11.png",
+        "animations/grab/e04b-11/spin_dizzy_light/12.png",
+        "animations/grab/e04b-11/spin_dizzy_light/13.png",
+        "animations/grab/e04b-11/spin_dizzy_light/14.png",
+        "animations/grab/e04b-11/spin_dizzy_light/15.png",
+        "animations/grab/e04b-11/spin_dizzy_light/16.png"
+      ]
+    },
+    "drag_spin_dizzy": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_spin_dizzy.json",
+      "reason": "E04B-11, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-11/spin_dizzy/01.png",
+        "animations/grab/e04b-11/spin_dizzy/02.png",
+        "animations/grab/e04b-11/spin_dizzy/03.png",
+        "animations/grab/e04b-11/spin_dizzy/04.png",
+        "animations/grab/e04b-11/spin_dizzy/05.png",
+        "animations/grab/e04b-11/spin_dizzy/06.png",
+        "animations/grab/e04b-11/spin_dizzy/07.png",
+        "animations/grab/e04b-11/spin_dizzy/08.png",
+        "animations/grab/e04b-11/spin_dizzy/09.png",
+        "animations/grab/e04b-11/spin_dizzy/10.png",
+        "animations/grab/e04b-11/spin_dizzy/11.png",
+        "animations/grab/e04b-11/spin_dizzy/12.png",
+        "animations/grab/e04b-11/spin_dizzy/13.png",
+        "animations/grab/e04b-11/spin_dizzy/14.png",
+        "animations/grab/e04b-11/spin_dizzy/15.png",
+        "animations/grab/e04b-11/spin_dizzy/16.png"
+      ]
+    },
+    "drag_spin_dizzy_high": {
+      "state": "candidate",
+      "clip": "manifests/clips/drag_spin_dizzy_high.json",
+      "reason": "E04B-11, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-11/spin_dizzy_high/01.png",
+        "animations/grab/e04b-11/spin_dizzy_high/02.png",
+        "animations/grab/e04b-11/spin_dizzy_high/03.png",
+        "animations/grab/e04b-11/spin_dizzy_high/04.png",
+        "animations/grab/e04b-11/spin_dizzy_high/05.png",
+        "animations/grab/e04b-11/spin_dizzy_high/06.png",
+        "animations/grab/e04b-11/spin_dizzy_high/07.png",
+        "animations/grab/e04b-11/spin_dizzy_high/08.png",
+        "animations/grab/e04b-11/spin_dizzy_high/09.png",
+        "animations/grab/e04b-11/spin_dizzy_high/10.png",
+        "animations/grab/e04b-11/spin_dizzy_high/11.png",
+        "animations/grab/e04b-11/spin_dizzy_high/12.png",
+        "animations/grab/e04b-11/spin_dizzy_high/13.png",
+        "animations/grab/e04b-11/spin_dizzy_high/14.png",
+        "animations/grab/e04b-11/spin_dizzy_high/15.png",
+        "animations/grab/e04b-11/spin_dizzy_high/16.png"
+      ]
+    },
+    "release_collar": {
+      "state": "candidate",
+      "clip": "manifests/clips/release_collar.json",
+      "reason": "E04B-12, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-01/12.png",
+        "animations/grab/e04b-12/normal/01.png",
+        "animations/grab/e04b-12/normal/02.png",
+        "animations/grab/e04b-12/normal/03.png",
+        "animations/grab/e04b-12/normal/04.png",
+        "animations/grab/e04b-12/normal/05.png",
+        "animations/grab/e04b-12/normal/06.png",
+        "animations/grab/e04b-12/normal/07.png",
+        "animations/grab/e04b-12/normal/08.png",
+        "animations/grab/e04b-12/normal/09.png"
+      ]
+    },
+    "fall": {
+      "state": "candidate",
+      "clip": "manifests/clips/fall.json",
+      "reason": "E04B-12, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-12/normal/09.png",
+        "animations/grab/e04b-12/normal/10.png",
+        "animations/grab/e04b-12/normal/11.png",
+        "animations/grab/e04b-12/normal/12.png",
+        "animations/grab/e04b-12/normal/13.png",
+        "animations/grab/e04b-12/normal/14.png",
+        "animations/grab/e04b-12/normal/15.png",
+        "animations/grab/e04b-12/normal/16.png"
+      ]
+    },
+    "release_airborne": {
+      "state": "candidate",
+      "clip": "manifests/clips/release_airborne.json",
+      "reason": "E04B-12, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-02/right/07.png",
+        "animations/grab/e04b-12/fast/01.png",
+        "animations/grab/e04b-12/fast/02.png",
+        "animations/grab/e04b-12/fast/03.png",
+        "animations/grab/e04b-12/fast/04.png",
+        "animations/grab/e04b-12/fast/05.png",
+        "animations/grab/e04b-12/fast/06.png",
+        "animations/grab/e04b-12/fast/07.png",
+        "animations/grab/e04b-12/fast/08.png",
+        "animations/grab/e04b-12/fast/09.png"
+      ]
+    },
+    "fall_fast": {
+      "state": "candidate",
+      "clip": "manifests/clips/fall_fast.json",
+      "reason": "E04B-12, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-12/fast/09.png",
+        "animations/grab/e04b-12/fast/10.png",
+        "animations/grab/e04b-12/fast/11.png",
+        "animations/grab/e04b-12/fast/12.png",
+        "animations/grab/e04b-12/fast/13.png",
+        "animations/grab/e04b-12/fast/14.png",
+        "animations/grab/e04b-12/fast/15.png",
+        "animations/grab/e04b-12/fast/16.png"
+      ]
+    },
+    "release_spin": {
+      "state": "candidate",
+      "clip": "manifests/clips/release_spin.json",
+      "reason": "E04B-12, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-10/spin_fast/06.png",
+        "animations/grab/e04b-12/spin/01.png",
+        "animations/grab/e04b-12/spin/02.png",
+        "animations/grab/e04b-12/spin/03.png",
+        "animations/grab/e04b-12/spin/04.png",
+        "animations/grab/e04b-12/spin/05.png",
+        "animations/grab/e04b-12/spin/06.png",
+        "animations/grab/e04b-12/spin/07.png",
+        "animations/grab/e04b-12/spin/08.png",
+        "animations/grab/e04b-12/spin/09.png"
+      ]
+    },
+    "fall_spin": {
+      "state": "candidate",
+      "clip": "manifests/clips/fall_spin.json",
+      "reason": "E04B-12, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-12/spin/09.png",
+        "animations/grab/e04b-12/spin/10.png",
+        "animations/grab/e04b-12/spin/11.png",
+        "animations/grab/e04b-12/spin/12.png",
+        "animations/grab/e04b-12/spin/13.png",
+        "animations/grab/e04b-12/spin/14.png",
+        "animations/grab/e04b-12/spin/15.png",
+        "animations/grab/e04b-12/spin/16.png"
+      ]
+    },
+    "land_soft": {
+      "state": "candidate",
+      "clip": "manifests/clips/land_soft.json",
+      "reason": "E04B-13, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-13/soft/01.png",
+        "animations/grab/e04b-13/soft/02.png",
+        "animations/grab/e04b-13/soft/03.png",
+        "animations/grab/e04b-13/soft/04.png",
+        "animations/grab/e04b-13/soft/05.png",
+        "animations/grab/e04b-13/soft/08.png",
+        "animations/grab/e04b-13/soft/07.png",
+        "animations/grab/e04b-13/soft/06.png",
+        "animations/grab/e04b-13/soft/09.png",
+        "animations/grab/e04b-13/soft/10.png",
+        "animations/grab/e04b-13/soft/11.png",
+        "animations/grab/e04b-13/soft/12.png"
+      ]
+    },
+    "land_crouch": {
+      "state": "candidate",
+      "clip": "manifests/clips/land_crouch.json",
+      "reason": "E04B-13, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-13/crouch/01.png",
+        "animations/grab/e04b-13/crouch/02.png",
+        "animations/grab/e04b-13/crouch/03.png",
+        "animations/grab/e04b-13/crouch/04.png",
+        "animations/grab/e04b-13/crouch/05.png",
+        "animations/grab/e04b-13/crouch/06.png",
+        "animations/grab/e04b-13/crouch/07.png",
+        "animations/grab/e04b-13/crouch/08.png",
+        "animations/grab/e04b-13/crouch/09.png",
+        "animations/grab/e04b-13/crouch/10.png",
+        "animations/grab/e04b-13/crouch/11.png",
+        "animations/grab/e04b-13/crouch/12.png"
+      ]
+    },
+    "land_bounce": {
+      "state": "candidate",
+      "clip": "manifests/clips/land_bounce.json",
+      "reason": "E04B-13, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-13/bounce/01.png",
+        "animations/grab/e04b-13/bounce/02.png",
+        "animations/grab/e04b-13/bounce/03.png",
+        "animations/grab/e04b-13/bounce/04.png",
+        "animations/grab/e04b-13/bounce/05.png",
+        "animations/grab/e04b-13/bounce/06.png",
+        "animations/grab/e04b-13/bounce/07.png",
+        "animations/grab/e04b-13/bounce/08.png",
+        "animations/grab/e04b-13/bounce/09.png",
+        "animations/grab/e04b-13/bounce/10.png",
+        "animations/grab/e04b-13/bounce/11.png",
+        "animations/grab/e04b-13/bounce/12.png"
+      ]
+    },
+    "land_recover": {
+      "state": "candidate",
+      "clip": "manifests/clips/land_recover.json",
+      "reason": "E04B-13, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-13/recover/01.png",
+        "animations/grab/e04b-13/recover/02.png",
+        "animations/grab/e04b-13/recover/03.png",
+        "animations/grab/e04b-13/recover/04.png",
+        "animations/grab/e04b-13/recover/05.png",
+        "animations/grab/e04b-13/recover/06.png",
+        "animations/grab/e04b-13/recover/07.png",
+        "animations/grab/e04b-13/recover/08.png",
+        "animations/grab/e04b-13/recover/09.png",
+        "animations/grab/e04b-13/recover/10.png",
+        "animations/grab/e04b-13/recover/11.png",
+        "animations/grab/e04b-13/recover/12.png"
+      ]
+    },
+    "land_dizzy": {
+      "state": "candidate",
+      "clip": "manifests/clips/land_dizzy.json",
+      "reason": "E04B-13, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-13/dizzy/01.png",
+        "animations/grab/e04b-13/dizzy/02.png",
+        "animations/grab/e04b-13/dizzy/03.png",
+        "animations/grab/e04b-13/dizzy/04.png",
+        "animations/grab/e04b-13/dizzy/05.png",
+        "animations/grab/e04b-13/dizzy/06.png",
+        "animations/grab/e04b-13/dizzy/07.png",
+        "animations/grab/e04b-13/dizzy/08.png",
+        "animations/grab/e04b-13/dizzy/09.png",
+        "animations/grab/e04b-13/dizzy/10.png",
+        "animations/grab/e04b-13/dizzy/11.png",
+        "animations/grab/e04b-13/dizzy/12.png"
+      ]
+    },
+    "land_brace": {
+      "state": "candidate",
+      "clip": "manifests/clips/land_brace.json",
+      "reason": "E04B-13, предпросмотр. Привязка к живому курсору относится к E04C.",
+      "images": [
+        "animations/grab/e04b-13/brace/01.png",
+        "animations/grab/e04b-13/brace/02.png",
+        "animations/grab/e04b-13/brace/03.png",
+        "animations/grab/e04b-13/brace/04.png",
+        "animations/grab/e04b-13/brace/05.png",
+        "animations/grab/e04b-13/brace/06.png",
+        "animations/grab/e04b-13/brace/07.png",
+        "animations/grab/e04b-13/brace/08.png",
+        "animations/grab/e04b-13/brace/09.png",
+        "animations/grab/e04b-13/brace/10.png",
+        "animations/grab/e04b-13/brace/11.png",
+        "animations/grab/e04b-13/brace/12.png"
+      ]
+    },
+    "happy_after_drag": {
+      "state": "candidate",
+      "clip": "manifests/clips/happy_after_drag.json",
+      "reason": "E04B-14, предпросмотр. Подключение событий взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-14/happy/01.png",
+        "animations/grab/e04b-14/happy/02.png",
+        "animations/grab/e04b-14/happy/03.png",
+        "animations/grab/e04b-14/happy/04.png",
+        "animations/grab/e04b-14/happy/05.png",
+        "animations/grab/e04b-14/happy/06.png",
+        "animations/grab/e04b-14/happy/07.png",
+        "animations/grab/e04b-14/happy/08.png",
+        "animations/grab/e04b-14/happy/09.png",
+        "animations/grab/e04b-14/happy/10.png",
+        "animations/grab/e04b-14/happy/11.png",
+        "animations/grab/e04b-14/happy/12.png",
+        "animations/grab/e04b-14/happy/13.png",
+        "animations/grab/e04b-14/happy/14.png",
+        "animations/grab/e04b-14/happy/15.png",
+        "animations/grab/e04b-14/happy/16.png",
+        "animations/idle/01.png"
+      ]
+    },
+    "adjust_clothes_after_drag": {
+      "state": "candidate",
+      "clip": "manifests/clips/adjust_clothes_after_drag.json",
+      "reason": "E04B-14, предпросмотр. Подключение событий взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-14/clothes/01.png",
+        "animations/grab/e04b-14/clothes/02.png",
+        "animations/grab/e04b-14/clothes/03.png",
+        "animations/grab/e04b-14/clothes/17.png",
+        "animations/grab/e04b-14/clothes/18.png",
+        "animations/grab/e04b-14/clothes/04.png",
+        "animations/grab/e04b-14/clothes/05.png",
+        "animations/grab/e04b-14/clothes/06.png",
+        "animations/grab/e04b-14/clothes/07.png",
+        "animations/grab/e04b-14/clothes/08.png",
+        "animations/grab/e04b-14/clothes/09.png",
+        "animations/grab/e04b-14/clothes/10.png",
+        "animations/grab/e04b-14/clothes/19.png",
+        "animations/grab/e04b-14/clothes/11.png",
+        "animations/grab/e04b-14/clothes/12.png",
+        "animations/grab/e04b-14/clothes/13.png",
+        "animations/grab/e04b-14/clothes/14.png",
+        "animations/grab/e04b-14/clothes/15.png",
+        "animations/grab/e04b-14/clothes/16.png",
+        "animations/idle/01.png"
+      ]
+    },
+    "fix_hair_after_drag": {
+      "state": "candidate",
+      "clip": "manifests/clips/fix_hair_after_drag.json",
+      "reason": "E04B-14, предпросмотр. Подключение событий взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-14/hair/01.png",
+        "animations/grab/e04b-14/hair/02.png",
+        "animations/grab/e04b-14/hair/03.png",
+        "animations/grab/e04b-14/hair/04.png",
+        "animations/grab/e04b-14/hair/17.png",
+        "animations/grab/e04b-14/hair/05.png",
+        "animations/grab/e04b-14/hair/06.png",
+        "animations/grab/e04b-14/hair/07.png",
+        "animations/grab/e04b-14/hair/08.png",
+        "animations/grab/e04b-14/hair/09.png",
+        "animations/grab/e04b-14/hair/10.png",
+        "animations/grab/e04b-14/hair/18.png",
+        "animations/grab/e04b-14/hair/19.png",
+        "animations/grab/e04b-14/hair/20.png",
+        "animations/grab/e04b-14/hair/21.png",
+        "animations/grab/e04b-14/hair/11.png",
+        "animations/grab/e04b-14/hair/12.png",
+        "animations/grab/e04b-14/hair/13.png",
+        "animations/grab/e04b-14/hair/14.png",
+        "animations/grab/e04b-14/hair/15.png",
+        "animations/grab/e04b-14/hair/16.png",
+        "animations/idle/01.png"
+      ]
+    },
+    "dizzy_idle": {
+      "state": "candidate",
+      "clip": "manifests/clips/dizzy_idle.json",
+      "reason": "E04B-15, предпросмотр. Выбор фазы взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-15/idle/01.png",
+        "animations/grab/e04b-15/idle/02.png",
+        "animations/grab/e04b-15/idle/03.png",
+        "animations/grab/e04b-15/idle/04.png",
+        "animations/grab/e04b-15/idle/05.png",
+        "animations/grab/e04b-15/idle/06.png",
+        "animations/grab/e04b-15/idle/07.png",
+        "animations/grab/e04b-15/idle/08.png",
+        "animations/grab/e04b-15/idle/09.png",
+        "animations/grab/e04b-15/idle/10.png",
+        "animations/grab/e04b-15/idle/11.png",
+        "animations/grab/e04b-15/idle/12.png",
+        "animations/grab/e04b-15/idle/13.png",
+        "animations/grab/e04b-15/idle/14.png",
+        "animations/grab/e04b-15/idle/15.png",
+        "animations/grab/e04b-15/idle/16.png"
+      ]
+    },
+    "dizzy_stumble": {
+      "state": "candidate",
+      "clip": "manifests/clips/dizzy_stumble.json",
+      "reason": "E04B-15, предпросмотр. Выбор фазы взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-15/stumble/01.png",
+        "animations/grab/e04b-15/stumble/02.png",
+        "animations/grab/e04b-15/stumble/03.png",
+        "animations/grab/e04b-15/stumble/04.png",
+        "animations/grab/e04b-15/stumble/05.png",
+        "animations/grab/e04b-15/stumble/06.png",
+        "animations/grab/e04b-15/stumble/07.png",
+        "animations/grab/e04b-15/stumble/08.png",
+        "animations/grab/e04b-15/stumble/09.png",
+        "animations/grab/e04b-15/stumble/10.png",
+        "animations/grab/e04b-15/stumble/11.png",
+        "animations/grab/e04b-15/stumble/12.png",
+        "animations/grab/e04b-15/stumble/13.png",
+        "animations/grab/e04b-15/stumble/14.png",
+        "animations/grab/e04b-15/stumble/15.png",
+        "animations/grab/e04b-15/stumble/16.png"
+      ]
+    },
+    "dizzy_sit": {
+      "state": "candidate",
+      "clip": "manifests/clips/dizzy_sit.json",
+      "reason": "E04B-15, предпросмотр. Выбор фазы взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-15/sit/01.png",
+        "animations/grab/e04b-15/sit/02.png",
+        "animations/grab/e04b-15/sit/03.png",
+        "animations/grab/e04b-15/sit/04.png",
+        "animations/grab/e04b-15/sit/05.png",
+        "animations/grab/e04b-15/sit/06.png",
+        "animations/grab/e04b-15/sit/07.png",
+        "animations/grab/e04b-15/sit/08.png",
+        "animations/grab/e04b-15/sit/09.png",
+        "animations/grab/e04b-15/sit/10.png",
+        "animations/grab/e04b-15/sit/11.png",
+        "animations/grab/e04b-15/sit/12.png",
+        "animations/grab/e04b-15/sit/13.png",
+        "animations/grab/e04b-15/sit/14.png",
+        "animations/grab/e04b-15/sit/15.png",
+        "animations/grab/e04b-15/sit/16.png"
+      ]
+    },
+    "dizzy_recover": {
+      "state": "candidate",
+      "clip": "manifests/clips/dizzy_recover.json",
+      "reason": "E04B-15, предпросмотр. Выбор фазы взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-15/sit/01.png",
+        "animations/grab/e04b-15/recover/01.png",
+        "animations/grab/e04b-15/recover/02.png",
+        "animations/grab/e04b-15/recover/03.png",
+        "animations/grab/e04b-15/recover/04.png",
+        "animations/grab/e04b-15/recover/05.png",
+        "animations/grab/e04b-15/recover/06.png",
+        "animations/grab/e04b-15/recover/07.png",
+        "animations/grab/e04b-15/recover/08.png",
+        "animations/grab/e04b-15/recover/09.png",
+        "animations/grab/e04b-15/recover/10.png",
+        "animations/grab/e04b-15/recover/11.png",
+        "animations/grab/e04b-15/recover/12.png",
+        "animations/grab/e04b-15/recover/13.png",
+        "animations/grab/e04b-15/recover/14.png",
+        "animations/grab/e04b-15/recover/15.png",
+        "animations/grab/e04b-15/recover/16.png"
+      ]
+    },
+    "happy_after_spin": {
+      "state": "candidate",
+      "clip": "manifests/clips/happy_after_spin.json",
+      "reason": "E04B-15, предпросмотр. Выбор фазы взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-15/recover/16.png",
+        "animations/grab/e04b-15/happy/01.png",
+        "animations/grab/e04b-15/happy/02.png",
+        "animations/grab/e04b-15/happy/03.png",
+        "animations/grab/e04b-15/happy/04.png",
+        "animations/grab/e04b-15/happy/05.png",
+        "animations/grab/e04b-15/happy/06.png",
+        "animations/grab/e04b-15/happy/07.png",
+        "animations/grab/e04b-15/happy/08.png",
+        "animations/grab/e04b-15/happy/09.png",
+        "animations/grab/e04b-15/happy/10.png",
+        "animations/grab/e04b-15/happy/11.png",
+        "animations/grab/e04b-15/happy/12.png",
+        "animations/grab/e04b-15/happy/13.png",
+        "animations/grab/e04b-15/happy/14.png",
+        "animations/grab/e04b-15/happy/15.png",
+        "animations/grab/e04b-15/happy/16.png",
+        "animations/idle/01.png"
+      ]
+    },
+    "dizzy_sit_down": {
+      "state": "candidate",
+      "clip": "manifests/clips/dizzy_sit_down.json",
+      "reason": "E04B-15, предпросмотр. Выбор фазы взаимодействия относится к E04C.",
+      "images": [
+        "animations/grab/e04b-15/recover/16.png",
+        "animations/grab/e04b-15/recover/15.png",
+        "animations/grab/e04b-15/recover/14.png",
+        "animations/grab/e04b-15/recover/13.png",
+        "animations/grab/e04b-15/recover/12.png",
+        "animations/grab/e04b-15/recover/11.png",
+        "animations/grab/e04b-15/recover/10.png",
+        "animations/grab/e04b-15/recover/09.png",
+        "animations/grab/e04b-15/recover/08.png",
+        "animations/grab/e04b-15/recover/07.png",
+        "animations/grab/e04b-15/recover/06.png",
+        "animations/grab/e04b-15/recover/05.png",
+        "animations/grab/e04b-15/recover/04.png",
+        "animations/grab/e04b-15/recover/03.png",
+        "animations/grab/e04b-15/recover/02.png",
+        "animations/grab/e04b-15/recover/01.png",
+        "animations/grab/e04b-15/sit/01.png"
+      ]
+    }
+  },
+  "frames": {
+    "animations/idle/01.png": {
+      "source": "Мини-Настя_ тихая анимация покоя.png",
+      "sourceCell": 1,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/idle/03.png": {
+      "source": "Мини-Настя_ тихая анимация покоя.png",
+      "sourceCell": 3,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/idle/04.png": {
+      "source": "Мини-Настя_ тихая анимация покоя.png",
+      "sourceCell": 4,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/look/01.png": {
+      "source": "Мини-Настя_ четыре направления взгляда.png",
+      "sourceCell": 1,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/look/02.png": {
+      "source": "Мини-Настя_ четыре направления взгляда.png",
+      "sourceCell": 2,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/look/03.png": {
+      "source": "Мини-Настя_ четыре направления взгляда.png",
+      "sourceCell": 3,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/look/04.png": {
+      "source": "Мини-Настя_ четыре направления взгляда.png",
+      "sourceCell": 4,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/right/01.png": {
+      "source": "Мини-Настя движется вправо.png",
+      "sourceCell": 1,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/right/02.png": {
+      "source": "Мини-Настя движется вправо.png",
+      "sourceCell": 2,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/right/03.png": {
+      "source": "Мини-Настя движется вправо.png",
+      "sourceCell": 3,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/right/05.png": {
+      "source": "Мини-Настя движется вправо.png",
+      "sourceCell": 5,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/right/06.png": {
+      "source": "Мини-Настя движется вправо.png",
+      "sourceCell": 6,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/right/07.png": {
+      "source": "Мини-Настя движется вправо.png",
+      "sourceCell": 7,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/left/01.png": {
+      "source": "Мини-Настя_ движение влево.png",
+      "sourceCell": 1,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/left/02.png": {
+      "source": "Мини-Настя_ движение влево.png",
+      "sourceCell": 2,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/left/03.png": {
+      "source": "Мини-Настя_ движение влево.png",
+      "sourceCell": 3,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/left/05.png": {
+      "source": "Мини-Настя_ движение влево.png",
+      "sourceCell": 5,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/left/06.png": {
+      "source": "Мини-Настя_ движение влево.png",
+      "sourceCell": 6,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    },
+    "animations/movement/left/07.png": {
+      "source": "Мини-Настя_ движение влево.png",
+      "sourceCell": 7,
+      "model": "v2",
+      "adjustments": [
+        "alpha key",
+        "hair tone",
+        "canonical tattoo",
+        "registration"
+      ]
+    }
+  }
+}

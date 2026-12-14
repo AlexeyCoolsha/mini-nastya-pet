@@ -1,0 +1,807 @@
+{
+  "id": "drag_spin_dizzy_light",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "playback": "loop",
+  "transitions": [
+    {
+      "targetClipId": "drag_spin_laugh",
+      "exit": "end",
+      "entryFrame": 0,
+      "anchor": "Ground"
+    },
+    {
+      "targetClipId": "drag_spin_dizzy",
+      "exit": "end",
+      "entryFrame": 0,
+      "anchor": "Ground"
+    }
+  ],
+  "frames": [
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/01.png",
+      "anchors": {
+        "GrabAnchor": [
+          146.6,
+          23.88
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 22,
+          "width": 85,
+          "height": 277
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 93
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/02.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.84,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 22,
+          "width": 86,
+          "height": 277
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 73
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/03.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.84,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 23,
+          "width": 85,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 70
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/04.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.84,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 22,
+          "width": 85,
+          "height": 277
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 82
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/05.png",
+      "anchors": {
+        "GrabAnchor": [
+          146.6,
+          23.88
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 22,
+          "width": 85,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 86
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/06.png",
+      "anchors": {
+        "GrabAnchor": [
+          146.6,
+          23.88
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 22,
+          "width": 86,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 67
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/07.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.84,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 23,
+          "width": 85,
+          "height": 275
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/08.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.84,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 22,
+          "width": 85,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 83
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/09.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.08,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          116.96,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 22,
+          "width": 83,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 98
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/10.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.08,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          116.96,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 22,
+          "width": 84,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 96
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/11.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.08,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          116.96,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 22,
+          "width": 84,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 79
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/12.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.08,
+          23.88
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          116.96,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 23,
+          "width": 84,
+          "height": 275
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 73
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/13.png",
+      "anchors": {
+        "GrabAnchor": [
+          146.6,
+          23.88
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 23,
+          "width": 84,
+          "height": 275
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 74
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/14.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.84,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 22,
+          "width": 86,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 85
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/15.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.84,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 23,
+          "width": 85,
+          "height": 275
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 94
+    },
+    {
+      "image": "animations/grab/e04b-11/spin_dizzy_light/16.png",
+      "anchors": {
+        "GrabAnchor": [
+          145.84,
+          23.12
+        ],
+        "CollarAnchor": [
+          145.84,
+          97.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.16,
+          295.2
+        ],
+        "HeadAnchor": [
+          117.72,
+          68.72
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 22,
+          "width": 85,
+          "height": 276
+        },
+        "collar": {
+          "x": 140.84,
+          "y": 92.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 105
+    }
+  ]
+}

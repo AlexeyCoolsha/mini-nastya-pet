@@ -1,0 +1,730 @@
+{
+  "id": "dizzy_idle",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "playback": "loop",
+  "transitions": [],
+  "frames": [
+    {
+      "image": "animations/grab/e04b-15/idle/01.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.83,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          104.99,
+          293.98
+        ],
+        "HeadAnchor": [
+          120.0,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 56,
+          "y": 22,
+          "width": 132,
+          "height": 275
+        },
+        "collar": {
+          "x": 96.83,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 92
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/02.png",
+      "anchors": {
+        "CollarAnchor": [
+          100.25,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          105.78,
+          293.98
+        ],
+        "HeadAnchor": [
+          120.79,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 54,
+          "y": 22,
+          "width": 137,
+          "height": 275
+        },
+        "collar": {
+          "x": 95.25,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 83
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/03.png",
+      "anchors": {
+        "CollarAnchor": [
+          99.46,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          104.99,
+          293.98
+        ],
+        "HeadAnchor": [
+          123.16,
+          59.35
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 49,
+          "y": 21,
+          "width": 143,
+          "height": 276
+        },
+        "collar": {
+          "x": 94.46,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 87
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/04.png",
+      "anchors": {
+        "CollarAnchor": [
+          97.88,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          103.41,
+          294.77
+        ],
+        "HeadAnchor": [
+          123.16,
+          59.35
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 42,
+          "y": 21,
+          "width": 154,
+          "height": 277
+        },
+        "collar": {
+          "x": 92.88,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 94
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/05.png",
+      "anchors": {
+        "CollarAnchor": [
+          96.3,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          101.83,
+          293.98
+        ],
+        "HeadAnchor": [
+          123.16,
+          58.56
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 40,
+          "y": 20,
+          "width": 156,
+          "height": 277
+        },
+        "collar": {
+          "x": 91.3,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 103
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/06.png",
+      "anchors": {
+        "CollarAnchor": [
+          97.09,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          102.62,
+          293.98
+        ],
+        "HeadAnchor": [
+          123.95,
+          59.35
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 42,
+          "y": 21,
+          "width": 153,
+          "height": 276
+        },
+        "collar": {
+          "x": 92.09,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 99
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/07.png",
+      "anchors": {
+        "CollarAnchor": [
+          97.88,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          102.62,
+          293.98
+        ],
+        "HeadAnchor": [
+          123.16,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 44,
+          "y": 22,
+          "width": 147,
+          "height": 275
+        },
+        "collar": {
+          "x": 92.88,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 91
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/08.png",
+      "anchors": {
+        "CollarAnchor": [
+          100.25,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          104.99,
+          293.19
+        ],
+        "HeadAnchor": [
+          123.16,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 45,
+          "y": 22,
+          "width": 145,
+          "height": 274
+        },
+        "collar": {
+          "x": 95.25,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 87
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/09.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.04,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          103.41,
+          293.19
+        ],
+        "HeadAnchor": [
+          119.21,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 45,
+          "y": 22,
+          "width": 141,
+          "height": 274
+        },
+        "collar": {
+          "x": 96.04,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 80
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/10.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.62,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          104.99,
+          293.98
+        ],
+        "HeadAnchor": [
+          120.0,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 52,
+          "y": 22,
+          "width": 136,
+          "height": 275
+        },
+        "collar": {
+          "x": 97.62,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 83
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/11.png",
+      "anchors": {
+        "CollarAnchor": [
+          104.99,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          105.78,
+          294.77
+        ],
+        "HeadAnchor": [
+          115.26,
+          60.14
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 52,
+          "y": 21,
+          "width": 142,
+          "height": 277
+        },
+        "collar": {
+          "x": 99.99,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 92
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/12.png",
+      "anchors": {
+        "CollarAnchor": [
+          108.15,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          105.78,
+          295.56
+        ],
+        "HeadAnchor": [
+          113.68,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 51,
+          "y": 22,
+          "width": 147,
+          "height": 277
+        },
+        "collar": {
+          "x": 103.15,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 101
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/13.png",
+      "anchors": {
+        "CollarAnchor": [
+          109.73,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          106.57,
+          295.56
+        ],
+        "HeadAnchor": [
+          113.68,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 49,
+          "y": 22,
+          "width": 153,
+          "height": 277
+        },
+        "collar": {
+          "x": 104.73,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 105
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/14.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.78,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          104.2,
+          295.56
+        ],
+        "HeadAnchor": [
+          112.1,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 47,
+          "y": 22,
+          "width": 150,
+          "height": 277
+        },
+        "collar": {
+          "x": 100.78,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 99
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/15.png",
+      "anchors": {
+        "CollarAnchor": [
+          103.41,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          102.62,
+          295.56
+        ],
+        "HeadAnchor": [
+          112.89,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 50,
+          "y": 22,
+          "width": 138,
+          "height": 277
+        },
+        "collar": {
+          "x": 98.41,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 91
+    },
+    {
+      "image": "animations/grab/e04b-15/idle/16.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.83,
+          105.96
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          103.41,
+          293.98
+        ],
+        "HeadAnchor": [
+          116.05,
+          60.93
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 50,
+          "y": 22,
+          "width": 136,
+          "height": 275
+        },
+        "collar": {
+          "x": 96.83,
+          "y": 100.96,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 86
+    }
+  ]
+}

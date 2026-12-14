@@ -1,0 +1,821 @@
+{
+  "id": "happy_after_spin",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "playback": "once",
+  "transitions": [],
+  "frames": [
+    {
+      "image": "animations/grab/e04b-15/recover/16.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.75,
+          107.5
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          108.75,
+          304.0
+        ],
+        "HeadAnchor": [
+          119.25,
+          65.5
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 76,
+          "y": 29,
+          "width": 86,
+          "height": 278
+        },
+        "collar": {
+          "x": 97.75,
+          "y": 102.5,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 65
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/01.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.06,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.08,
+          301.72
+        ],
+        "HeadAnchor": [
+          120.0,
+          66.94
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 29,
+          "width": 79,
+          "height": 276
+        },
+        "collar": {
+          "x": 97.06,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 67
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/02.png",
+      "anchors": {
+        "CollarAnchor": [
+          100.5,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.64,
+          301.72
+        ],
+        "HeadAnchor": [
+          121.56,
+          66.94
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 68,
+          "y": 28,
+          "width": 106,
+          "height": 277
+        },
+        "collar": {
+          "x": 95.5,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 63
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/03.png",
+      "anchors": {
+        "CollarAnchor": [
+          96.6,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          106.74,
+          301.72
+        ],
+        "HeadAnchor": [
+          118.44,
+          66.94
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 43,
+          "y": 29,
+          "width": 140,
+          "height": 276
+        },
+        "collar": {
+          "x": 91.6,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 54
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/04.png",
+      "anchors": {
+        "CollarAnchor": [
+          98.16,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.08,
+          300.94
+        ],
+        "HeadAnchor": [
+          121.56,
+          66.16
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 35,
+          "y": 28,
+          "width": 156,
+          "height": 276
+        },
+        "collar": {
+          "x": 93.16,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 53
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/05.png",
+      "anchors": {
+        "CollarAnchor": [
+          99.72,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.86,
+          300.94
+        ],
+        "HeadAnchor": [
+          123.12,
+          66.16
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 36,
+          "y": 27,
+          "width": 155,
+          "height": 277
+        },
+        "collar": {
+          "x": 94.72,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 56
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/06.png",
+      "anchors": {
+        "CollarAnchor": [
+          97.38,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          106.74,
+          300.94
+        ],
+        "HeadAnchor": [
+          118.44,
+          65.38
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 41,
+          "y": 27,
+          "width": 137,
+          "height": 277
+        },
+        "collar": {
+          "x": 92.38,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 61
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/07.png",
+      "anchors": {
+        "CollarAnchor": [
+          100.5,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          107.52,
+          300.94
+        ],
+        "HeadAnchor": [
+          119.22,
+          65.38
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 60,
+          "y": 27,
+          "width": 108,
+          "height": 277
+        },
+        "collar": {
+          "x": 95.5,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 65
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/08.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.84,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.08,
+          301.72
+        ],
+        "HeadAnchor": [
+          120.0,
+          66.16
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 76,
+          "y": 28,
+          "width": 88,
+          "height": 277
+        },
+        "collar": {
+          "x": 97.84,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 73
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/09.png",
+      "anchors": {
+        "CollarAnchor": [
+          100.5,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          106.74,
+          301.72
+        ],
+        "HeadAnchor": [
+          118.44,
+          66.16
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 68,
+          "y": 28,
+          "width": 95,
+          "height": 277
+        },
+        "collar": {
+          "x": 95.5,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 82
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/10.png",
+      "anchors": {
+        "CollarAnchor": [
+          95.04,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          101.28,
+          301.72
+        ],
+        "HeadAnchor": [
+          112.98,
+          66.16
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 47,
+          "y": 28,
+          "width": 111,
+          "height": 277
+        },
+        "collar": {
+          "x": 90.04,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 72
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/11.png",
+      "anchors": {
+        "CollarAnchor": [
+          95.04,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          101.28,
+          301.72
+        ],
+        "HeadAnchor": [
+          112.98,
+          66.16
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 42,
+          "y": 28,
+          "width": 115,
+          "height": 277
+        },
+        "collar": {
+          "x": 90.04,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 59
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/12.png",
+      "anchors": {
+        "CollarAnchor": [
+          98.16,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          104.4,
+          301.72
+        ],
+        "HeadAnchor": [
+          116.1,
+          66.16
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 54,
+          "y": 28,
+          "width": 105,
+          "height": 277
+        },
+        "collar": {
+          "x": 93.16,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 64
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/13.png",
+      "anchors": {
+        "CollarAnchor": [
+          100.5,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          107.52,
+          302.5
+        ],
+        "HeadAnchor": [
+          120.0,
+          66.94
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 65,
+          "y": 28,
+          "width": 97,
+          "height": 278
+        },
+        "collar": {
+          "x": 95.5,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 69
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/14.png",
+      "anchors": {
+        "CollarAnchor": [
+          101.28,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          108.3,
+          302.5
+        ],
+        "HeadAnchor": [
+          119.22,
+          66.94
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 75,
+          "y": 28,
+          "width": 86,
+          "height": 278
+        },
+        "collar": {
+          "x": 96.28,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 74
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/15.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.06,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          108.3,
+          302.5
+        ],
+        "HeadAnchor": [
+          120.0,
+          66.94
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 29,
+          "width": 81,
+          "height": 277
+        },
+        "collar": {
+          "x": 97.06,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 81
+    },
+    {
+      "image": "animations/grab/e04b-15/happy/16.png",
+      "anchors": {
+        "CollarAnchor": [
+          102.06,
+          109.06
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          108.3,
+          302.5
+        ],
+        "HeadAnchor": [
+          120.0,
+          66.94
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 28,
+          "width": 80,
+          "height": 278
+        },
+        "collar": {
+          "x": 97.06,
+          "y": 104.06,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 92
+    },
+    {
+      "image": "animations/idle/01.png",
+      "anchors": {
+        "BodyAnchor": [
+          110,
+          171
+        ],
+        "CenterOfMass": [
+          110,
+          171
+        ],
+        "FootAnchor": [
+          110,
+          300
+        ],
+        "HeadAnchor": [
+          110,
+          50
+        ],
+        "CollarAnchor": [
+          110,
+          104
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 72,
+          "y": 19,
+          "width": 77,
+          "height": 281
+        },
+        "head": {
+          "x": 95,
+          "y": 30,
+          "width": 30,
+          "height": 39
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 100
+    }
+  ],
+  "nextClipId": "idle_neutral"
+}

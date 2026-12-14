@@ -3,6 +3,21 @@
 !/.gitignore
 !/README.md
 !/MiniNastya.sln
+
+# Finished animation frames and manifests for the in-app character pack.
+!/assets/
+!/assets/characters/
+!/assets/characters/mini-nastya/
+!/assets/characters/mini-nastya/animations/
+!/assets/characters/mini-nastya/animations/**/
+!/assets/characters/mini-nastya/animations/**/[0-9][0-9].png
+!/assets/characters/mini-nastya/manifests/
+!/assets/characters/mini-nastya/manifests/character.json
+!/assets/characters/mini-nastya/manifests/readiness.json
+!/assets/characters/mini-nastya/manifests/clips/
+!/assets/characters/mini-nastya/manifests/clips/*.json
+/assets/**/references/
+
 !/src/
 !/src/MiniNastya.App/
 !/src/MiniNastya.App/MiniNastya.App.csproj

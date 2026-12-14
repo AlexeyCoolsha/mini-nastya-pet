@@ -1,0 +1,599 @@
+{
+  "id": "grab_start",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "transitions": [],
+  "playback": "once",
+  "nextClipId": "drag_idle",
+  "frames": [
+    {
+      "image": "animations/grab/e04b-01/01.png",
+      "anchors": {
+        "GrabAnchor": [
+          156.3,
+          98.35
+        ],
+        "CollarAnchor": [
+          142.0,
+          109.35
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          127.15,
+          306.8
+        ],
+        "HeadAnchor": [
+          118.9,
+          70.3
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 53,
+          "y": 41,
+          "width": 136,
+          "height": 269
+        },
+        "collar": {
+          "x": 137.0,
+          "y": 104.35,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 85
+    },
+    {
+      "image": "animations/grab/e04b-01/02.png",
+      "anchors": {
+        "GrabAnchor": [
+          152.45,
+          69.75
+        ],
+        "CollarAnchor": [
+          142.0,
+          107.15
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          107.35,
+          306.8
+        ],
+        "HeadAnchor": [
+          113.4,
+          70.85
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 50,
+          "y": 40,
+          "width": 140,
+          "height": 270
+        },
+        "collar": {
+          "x": 137.0,
+          "y": 102.15,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 65
+    },
+    {
+      "image": "animations/grab/e04b-01/03.png",
+      "anchors": {
+        "GrabAnchor": [
+          148.05,
+          51.05
+        ],
+        "CollarAnchor": [
+          142.0,
+          106.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          112.3,
+          306.8
+        ],
+        "HeadAnchor": [
+          115.6,
+          71.4
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 50,
+          "y": 41,
+          "width": 145,
+          "height": 270
+        },
+        "collar": {
+          "x": 137.0,
+          "y": 101.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-01/04.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.1,
+          45.0
+        ],
+        "CollarAnchor": [
+          140.35,
+          108.25
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          113.4,
+          307.35
+        ],
+        "HeadAnchor": [
+          115.05,
+          73.6
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 49,
+          "y": 43,
+          "width": 147,
+          "height": 269
+        },
+        "collar": {
+          "x": 135.35,
+          "y": 103.25,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-01/05.png",
+      "anchors": {
+        "GrabAnchor": [
+          142.0,
+          42.25
+        ],
+        "CollarAnchor": [
+          140.35,
+          107.7
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.1,
+          306.25
+        ],
+        "HeadAnchor": [
+          112.85,
+          74.15
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 45,
+          "y": 41,
+          "width": 150,
+          "height": 268
+        },
+        "collar": {
+          "x": 135.35,
+          "y": 102.7,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-01/06.png",
+      "anchors": {
+        "GrabAnchor": [
+          147.5,
+          37.3
+        ],
+        "CollarAnchor": [
+          145.3,
+          106.6
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.0,
+          305.15
+        ],
+        "HeadAnchor": [
+          117.25,
+          71.4
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 47,
+          "y": 37,
+          "width": 155,
+          "height": 272
+        },
+        "collar": {
+          "x": 140.3,
+          "y": 101.6,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-01/07.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.2,
+          47.75
+        ],
+        "CollarAnchor": [
+          140.35,
+          112.1
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          106.8,
+          309.0
+        ],
+        "HeadAnchor": [
+          118.35,
+          83.5
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 51,
+          "y": 47,
+          "width": 148,
+          "height": 266
+        },
+        "collar": {
+          "x": 135.35,
+          "y": 107.1,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-01/08.png",
+      "anchors": {
+        "GrabAnchor": [
+          141.45,
+          45.0
+        ],
+        "CollarAnchor": [
+          137.6,
+          109.9
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          107.9,
+          309.0
+        ],
+        "HeadAnchor": [
+          113.4,
+          80.2
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 49,
+          "y": 44,
+          "width": 143,
+          "height": 269
+        },
+        "collar": {
+          "x": 132.6,
+          "y": 104.9,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 60
+    },
+    {
+      "image": "animations/grab/e04b-01/09.png",
+      "anchors": {
+        "GrabAnchor": [
+          143.1,
+          43.35
+        ],
+        "CollarAnchor": [
+          139.8,
+          108.25
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          107.9,
+          306.8
+        ],
+        "HeadAnchor": [
+          113.4,
+          79.1
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 58,
+          "y": 42,
+          "width": 117,
+          "height": 269
+        },
+        "collar": {
+          "x": 134.8,
+          "y": 103.25,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 65
+    },
+    {
+      "image": "animations/grab/e04b-01/10.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.75,
+          42.8
+        ],
+        "CollarAnchor": [
+          142.0,
+          110.45
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          114.5,
+          307.35
+        ],
+        "HeadAnchor": [
+          119.45,
+          79.65
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 76,
+          "y": 42,
+          "width": 96,
+          "height": 271
+        },
+        "collar": {
+          "x": 137.0,
+          "y": 105.45,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 70
+    },
+    {
+      "image": "animations/grab/e04b-01/11.png",
+      "anchors": {
+        "GrabAnchor": [
+          144.2,
+          43.35
+        ],
+        "CollarAnchor": [
+          140.35,
+          110.45
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          118.35,
+          305.7
+        ],
+        "HeadAnchor": [
+          115.6,
+          80.75
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 42,
+          "width": 88,
+          "height": 270
+        },
+        "collar": {
+          "x": 135.35,
+          "y": 105.45,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 75
+    },
+    {
+      "image": "animations/grab/e04b-01/12.png",
+      "anchors": {
+        "GrabAnchor": [
+          142.55,
+          43.9
+        ],
+        "CollarAnchor": [
+          138.7,
+          111.55
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          112.85,
+          307.9
+        ],
+        "HeadAnchor": [
+          116.7,
+          80.75
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 42,
+          "width": 86,
+          "height": 270
+        },
+        "collar": {
+          "x": 133.7,
+          "y": 106.55,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 110
+    }
+  ]
+}

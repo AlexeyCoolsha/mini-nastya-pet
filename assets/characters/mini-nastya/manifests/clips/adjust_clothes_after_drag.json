@@ -1,0 +1,911 @@
+{
+  "id": "adjust_clothes_after_drag",
+  "priority": 20,
+  "interruptPolicy": "restart",
+  "allowMirror": false,
+  "playback": "once",
+  "transitions": [],
+  "nextClipId": "idle_neutral",
+  "frames": [
+    {
+      "image": "animations/grab/e04b-14/clothes/01.png",
+      "anchors": {
+        "CollarAnchor": [
+          104.38,
+          119.14
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.85,
+          318.3
+        ],
+        "HeadAnchor": [
+          119.22,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 82,
+          "y": 45,
+          "width": 79,
+          "height": 276
+        },
+        "collar": {
+          "x": 99.38,
+          "y": 114.14,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 65
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/02.png",
+      "anchors": {
+        "CollarAnchor": [
+          104.38,
+          119.14
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          118.44,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 82,
+          "y": 45,
+          "width": 79,
+          "height": 276
+        },
+        "collar": {
+          "x": 99.38,
+          "y": 114.14,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 66
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/03.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.92
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          118.44,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 45,
+          "width": 81,
+          "height": 276
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.92,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 59
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/17.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.18,
+          116.85
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.78,
+          314.22
+        ],
+        "HeadAnchor": [
+          120.0,
+          78.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 40,
+          "width": 83,
+          "height": 277
+        },
+        "collar": {
+          "x": 101.18,
+          "y": 111.85,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 42
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/18.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.18,
+          116.85
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.02,
+          314.22
+        ],
+        "HeadAnchor": [
+          120.0,
+          78.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 40,
+          "width": 83,
+          "height": 277
+        },
+        "collar": {
+          "x": 101.18,
+          "y": 111.85,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 42
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/04.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          120.7
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          118.44,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 45,
+          "width": 81,
+          "height": 276
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 115.7,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 55
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/05.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          121.48
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.85,
+          318.3
+        ],
+        "HeadAnchor": [
+          120.0,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 82,
+          "y": 45,
+          "width": 82,
+          "height": 276
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 116.48,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 53
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/06.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.16,
+          119.92
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          119.22,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 82,
+          "y": 45,
+          "width": 82,
+          "height": 276
+        },
+        "collar": {
+          "x": 100.16,
+          "y": 114.92,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 56
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/07.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.16,
+          119.92
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          118.44,
+          82.43
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 44,
+          "width": 83,
+          "height": 277
+        },
+        "collar": {
+          "x": 100.16,
+          "y": 114.92,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 64
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/08.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.16,
+          119.92
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          118.44,
+          82.43
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 44,
+          "width": 85,
+          "height": 277
+        },
+        "collar": {
+          "x": 100.16,
+          "y": 114.92,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 78
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/09.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.92
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.85,
+          318.3
+        ],
+        "HeadAnchor": [
+          120.0,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 44,
+          "width": 86,
+          "height": 277
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.92,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 71
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/10.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.92
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          119.22,
+          82.43
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 44,
+          "width": 86,
+          "height": 277
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.92,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 61
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/19.png",
+      "anchors": {
+        "CollarAnchor": [
+          106.18,
+          116.85
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          110.78,
+          314.22
+        ],
+        "HeadAnchor": [
+          120.0,
+          78.45
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 81,
+          "y": 40,
+          "width": 83,
+          "height": 277
+        },
+        "collar": {
+          "x": 101.18,
+          "y": 111.85,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 42
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/11.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.92
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          118.44,
+          82.43
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 78,
+          "y": 44,
+          "width": 87,
+          "height": 277
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.92,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 57
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/12.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.92
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          318.3
+        ],
+        "HeadAnchor": [
+          118.44,
+          81.65
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 76,
+          "y": 43,
+          "width": 92,
+          "height": 278
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.92,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 57
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/13.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.14
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.85,
+          319.08
+        ],
+        "HeadAnchor": [
+          120.0,
+          82.43
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 77,
+          "y": 44,
+          "width": 91,
+          "height": 278
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.14,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 61
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/14.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.14
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.85,
+          319.08
+        ],
+        "HeadAnchor": [
+          118.44,
+          82.43
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 44,
+          "width": 85,
+          "height": 278
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.14,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 73
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/15.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.14
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          319.08
+        ],
+        "HeadAnchor": [
+          118.44,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 79,
+          "y": 45,
+          "width": 82,
+          "height": 277
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.14,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 81
+    },
+    {
+      "image": "animations/grab/e04b-14/clothes/16.png",
+      "anchors": {
+        "CollarAnchor": [
+          105.94,
+          119.14
+        ],
+        "CenterOfMass": [
+          120.0,
+          166.0
+        ],
+        "FootAnchor": [
+          109.07,
+          319.08
+        ],
+        "HeadAnchor": [
+          118.44,
+          83.21
+        ],
+        "BodyAnchor": [
+          120.0,
+          166.0
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 80,
+          "y": 45,
+          "width": 81,
+          "height": 277
+        },
+        "collar": {
+          "x": 100.94,
+          "y": 114.14,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 97
+    },
+    {
+      "image": "animations/idle/01.png",
+      "anchors": {
+        "BodyAnchor": [
+          110,
+          171
+        ],
+        "CenterOfMass": [
+          110,
+          171
+        ],
+        "FootAnchor": [
+          110,
+          300
+        ],
+        "HeadAnchor": [
+          110,
+          50
+        ],
+        "CollarAnchor": [
+          110,
+          104
+        ]
+      },
+      "hitbox": {
+        "body": {
+          "x": 72,
+          "y": 19,
+          "width": 77,
+          "height": 281
+        },
+        "head": {
+          "x": 95,
+          "y": 30,
+          "width": 30,
+          "height": 39
+        }
+      },
+      "renderOffset": [
+        0,
+        0
+      ],
+      "events": [],
+      "durationMs": 100
+    }
+  ]
+}
