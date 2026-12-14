@@ -20,6 +20,7 @@ internal sealed record PhysicsTrace(int Version, string Preset, Arena Bounds, Su
     internal const int Format = 1;
     internal const string Baseline = "A / E04-R / Box2D.NET 3.1.654";
     internal const int MaxEntries = 150_000;
+    public PreviewPhysicsMode? SourceMode { get; init; }
     internal static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true, IgnoreReadOnlyProperties = true,
@@ -70,6 +71,7 @@ internal sealed record TraceHit(double Time, Dip Point, Dip LocalHit, bool Basel
 
 internal sealed class TraceMetrics
 {
+    public string? Variant { get; init; }
     public List<TraceStep> Steps { get; } = [];
     public List<TraceFrame> Frames { get; } = [];
     public List<TraceEvent> Events { get; } = [];
@@ -82,9 +84,10 @@ internal sealed class TraceMetrics
     internal void OnStep(PhysicsStepObservation frame, double zero, PhysicsSettings settings)
     {
         var s = frame.State;
+        var anchor = frame.WorldAnchor ?? s.Collar.Position;
         Steps.Add(new(frame with { Time = frame.Time - zero, PointerTime = frame.PointerTime - zero },
-            Distance(s.Collar.Position, s.Grab), Distance(s.Collar.Position, frame.JointTarget),
-            Distance(s.Collar.Position, frame.RestTarget),
+            Distance(anchor, s.Grab), Distance(anchor, frame.JointTarget),
+            Distance(anchor, frame.RestTarget),
             frame.PointerTime is { } time ? Math.Max(0, frame.Time - time) * 1000 : null,
             s.Velocity.Length >= settings.LinearSpeedLimit * 0.999,
             s.ClothForce.Length >= settings.MaxDragForce * 0.999));
@@ -97,28 +100,32 @@ internal sealed class TraceMetrics
             IgnoreReadOnlyProperties = false
         }));
         using var csv = File.CreateText(Path.ChangeExtension(path, ".csv"));
-        csv.WriteLine("series,seconds,step,phase,center_x,center_y,vx,vy,angle,omega,pointer_error_dip,joint_error_dip,rest_error_dip,visible_error_dip,cloth_end_error_dip,input_age_ms,contact_x,contact_y,normal_x,normal_y,impact_speed,angular_cap,cursor_cap,near_linear_cap,near_force_cap,event,reason");
+        csv.WriteLine("series,seconds,step,phase,center_x,center_y,vx,vy,angle,omega,pointer_error_dip,joint_error_dip,rest_error_dip,visible_error_dip,cloth_end_error_dip,input_age_ms,contact_x,contact_y,normal_x,normal_y,impact_speed,angular_cap,cursor_cap,near_linear_cap,near_force_cap,event,reason,anchor_x,anchor_y,local_anchor_x,local_anchor_y,transfer_progress,target_limited,throw_gain");
         void Row(params object?[] fields) => csv.WriteLine(string.Join(',', fields.Select(value => Convert.ToString(value, CultureInfo.InvariantCulture))));
         foreach (var sample in Steps)
         {
             var f = sample.Fixed;
             var s = f.State;
             var hit = f.Hit ?? s.Contact;
+            var anchor = s.Grab.HasValue ? f.WorldAnchor ?? s.Collar.Position : (Dip?)null;
             Row("step", f.Time, f.Step, s.Phase, s.Center.X, s.Center.Y, s.Velocity.X, s.Velocity.Y, s.Angle,
                 s.AngularVelocity, sample.PointerError, sample.JointError, sample.RestError, null, null, sample.InputAgeMs,
                 hit?.Point.X, hit?.Point.Y, hit?.Normal.X, hit?.Normal.Y, hit?.ImpactSpeed, f.AngularLimit, f.CursorLimit,
-                sample.NearLinearLimit, sample.NearForceLimit, null, null);
+                sample.NearLinearLimit, sample.NearForceLimit, null, null, anchor?.X, anchor?.Y,
+                anchor.HasValue ? f.LocalAnchor.X : null, anchor.HasValue ? f.LocalAnchor.Y : null,
+                f.TakeUpProgress, f.TargetLimited, null);
         }
         foreach (var f in Frames)
             Row("frame", f.Time, null, null, f.Pose.Center.X, f.Pose.Center.Y, null, null, f.Pose.Angle,
                 null, null, null, null, f.VisibleError, f.ClothEndError, null, null, null, null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null);
         foreach (var e in Events)
         {
             var c = e.Event.Contact;
             Row("event", e.Event.Time, null, e.Event.Phase, e.Center.X, e.Center.Y, e.Velocity.X, e.Velocity.Y,
                 e.Angle, e.Omega, null, null, null, null, null, null, c?.Point.X, c?.Point.Y, c?.Normal.X,
-                c?.Normal.Y, c?.ImpactSpeed, null, null, null, null, e.Event.Kind, e.Event.Reason);
+                c?.Normal.Y, c?.ImpactSpeed, null, null, null, null, e.Event.Kind, e.Event.Reason, null, null, null,
+                null, null, null, e.Event.ThrowGain);
         }
     }
 }
@@ -135,7 +142,7 @@ internal sealed class PhysicsTracePlot(PhysicsTrace trace, TraceMetrics data) : 
         var last = Math.Max(0.001, trace.Input[^1].Time);
         var errors = data.Steps.SelectMany(step => new[] { step.PointerError, step.JointError })
             .Concat(data.Frames.Select(frame => frame.VisibleError)).DefaultIfEmpty();
-        Graph("Ошибка, DIP · курсор и физический якорь (синий), цель сустава (зелёный), видимый воротник (красный)", 0,
+        Graph("Ошибка, DIP · физический якорь к курсору (синий) и цели (зелёный), видимый воротник к курсору (красный)", 0,
             0, last, 0, Math.Max(1, errors.Max() ?? 0), false,
             (Brushes.RoyalBlue, data.Steps.Select(s => (s.Fixed.Time, s.PointerError))),
             (Brushes.SeaGreen, data.Steps.Select(s => (s.Fixed.Time, s.JointError))),

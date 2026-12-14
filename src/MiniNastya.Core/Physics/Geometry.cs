@@ -112,7 +112,8 @@ public sealed record BodyGeometry
             throw new ArgumentOutOfRangeException(nameof(BodyGeometry));
     }
 
-    internal Dip Extreme(Dip center, double angle, Dip direction)
+    // The direction is a unit vector in world axes.
+    public Dip Extreme(Dip center, double angle, Dip direction)
     {
         var head = Head.Rotate(angle);
         var heel = CapsuleHeel.Rotate(angle);

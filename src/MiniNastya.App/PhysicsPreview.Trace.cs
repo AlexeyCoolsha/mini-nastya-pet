@@ -10,6 +10,8 @@ using MiniNastya.Core.Physics;
 
 namespace MiniNastya.App;
 
+internal enum PreviewPhysicsMode { Original, CorrectedMotor, Revolute }
+
 internal sealed partial class PhysicsPreview
 {
     private readonly DispatcherTimer replayTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(8) };
@@ -24,13 +26,45 @@ internal sealed partial class PhysicsPreview
     private int replayIndex;
     private double replayTime;
     private bool replayRequested;
+    private PreviewPhysicsMode mode = PreviewPhysicsMode.CorrectedMotor;
+
+    private static GripModel ModelFor(PreviewPhysicsMode value) => value == PreviewPhysicsMode.Revolute
+        ? GripModel.Revolute : GripModel.Motor;
+
+    private static string LabelFor(PreviewPhysicsMode value) => value switch
+    {
+        PreviewPhysicsMode.Original => "A · исходный ввод",
+        PreviewPhysicsMode.CorrectedMotor => "A · общий ввод",
+        _ => "B · свободный шарнир"
+    };
+
+    private void UpdateInputHelp() => inputHelp.Text = mode == PreviewPhysicsMode.Original
+        ? "Зажмите воротник или бирюзовую метку над головой. Приподнимите персонажа."
+        : "Зажмите видимую часть персонажа и приподнимите его.";
 
     private WrapPanel TraceControls()
     {
         var row = new WrapPanel();
+        var variant = new ComboBox { Margin = new Thickness(0, 0, 7, 5), MinWidth = 142 };
+        foreach (var value in Enum.GetValues<PreviewPhysicsMode>())
+            variant.Items.Add(new ComboBoxItem { Content = LabelFor(value), Tag = value });
+        variant.SelectedIndex = (int)mode;
+        System.Windows.Automation.AutomationProperties.SetName(variant, "Вариант физики");
+        variant.SelectionChanged += (_, _) =>
+        {
+            if (variant.SelectedItem is not ComboBoxItem { Tag: PreviewPhysicsMode next } || next == mode)
+                return;
+            FinishRecording();
+            EndReplay();
+            mode = next;
+            UpdateInputHelp();
+            ResetBody();
+            traceStatus.Text = "Сцена сброшена";
+        };
+        row.Children.Add(variant);
         foreach (var button in new[]
         {
-            ButtonFor("Записать A", StartRecording), ButtonFor("Стоп", StopTrace),
+            ButtonFor("Записать", StartRecording), ButtonFor("Стоп", StopTrace),
             ButtonFor("Открыть запись", OpenTrace), ButtonFor("Повторить", ReplayTrace),
             ButtonFor("Экспорт JSON / CSV", ExportTrace), ButtonFor("Графики", ShowTracePlot)
         })
@@ -55,11 +89,11 @@ internal sealed partial class PhysicsPreview
         // Use the requested initial pose, before Box2D's float conversion, for exact replay.
         recording = new(PhysicsTrace.Format, PhysicsTrace.Baseline, world.Bounds, world.Platforms.ToArray(),
             new(world.Bounds.Width / 2, world.Bounds.Bottom - geometry.Foot.Y), geometry, settings,
-            scale, new(dpi.DpiScaleX, dpi.DpiScaleY), canonicalHeight, []);
+            scale, new(dpi.DpiScaleX, dpi.DpiScaleY), canonicalHeight, []) { SourceMode = mode };
         Observe(zero);
         Record(new(zero, TraceInput.Focus, Focused: Window.GetWindow(this)?.IsActive));
         PresentAt();
-        traceStatus.Text = "Запись A";
+        traceStatus.Text = "Запись";
     }
 
     internal double CanonicalHeight()
@@ -94,7 +128,7 @@ internal sealed partial class PhysicsPreview
     private TraceMetrics Observe(double zero)
     {
         traceZero = zero;
-        activeMetrics = new();
+        activeMetrics = new() { Variant = mode == PreviewPhysicsMode.Original ? null : LabelFor(mode) };
         physics.StepObserved += ObserveStep;
         physics.EventObserved += ObserveEvent;
         return activeMetrics;
@@ -146,7 +180,7 @@ internal sealed partial class PhysicsPreview
         recording = null;
         savedTrace = trace;
         savedMetrics = StopObserving();
-        traceStatus.Text = $"A · {trace.Input.Count} записей";
+        traceStatus.Text = $"{trace.Input.Count} записей";
     }
 
     private void StopTrace()
@@ -175,7 +209,7 @@ internal sealed partial class PhysicsPreview
             StopTrace();
             savedTrace = trace;
             savedMetrics = null;
-            traceStatus.Text = "Запись A открыта";
+            traceStatus.Text = "Запись открыта";
         });
     }
 
@@ -188,13 +222,13 @@ internal sealed partial class PhysicsPreview
         }
         if (savedTrace is not { } trace)
         {
-            traceStatus.Text = "Откройте или запишите A";
+            traceStatus.Text = "Откройте или создайте запись";
             return;
         }
         BeginReplay(trace, observe: true);
         replayRequested = true;
         UpdateClock();
-        traceStatus.Text = "Повтор A";
+        traceStatus.Text = "Повтор";
     }
 
     private void ValidateReplayPack(PhysicsTrace trace)
@@ -217,12 +251,14 @@ internal sealed partial class PhysicsPreview
         UpdateClock();
         physics.Dispose();
         world = trace.CreateWorld();
-        physics = new(trace.Start, world, trace.Settings, trace.Geometry);
+        physics = new(trace.Start, world, trace.Settings, trace.Geometry, ModelFor(mode),
+            responsivePresentation: mode != PreviewPhysicsMode.Original);
         physics.ResetClock(0);
-        gesture = new(physics);
+        gesture = new(physics, deduplicate: mode != PreviewPhysicsMode.Original);
         ResetAnimation();
         canvas.SetFit(true);
         canvas.SetHit(null);
+        ReflectSettings(trace.Settings);
         parameters.IsEnabled = platforms.IsEnabled = localDrop.IsEnabled = false;
         PresentAt(0, traceFrame: false);
         return observe ? Observe(0) : null;
@@ -250,25 +286,30 @@ internal sealed partial class PhysicsPreview
         renderRate = (savedMetrics?.Frames.Count ?? 0) / Math.Max(0.001, replayTime);
         simulationRate = physics.Steps / Math.Max(0.001, replayTime);
         ShowMetrics();
-        traceStatus.Text = "Повтор A завершён";
+        traceStatus.Text = "Повтор завершён";
     }
 
     private void ApplyReplay(TraceEntry input)
     {
+        var originalInput = mode == PreviewPhysicsMode.Original &&
+            (replay?.SourceMode is null or PreviewPhysicsMode.Original);
         switch (input.Kind)
         {
             case TraceInput.Tick:
                 UpdatePhysics(input.Time);
                 break;
             case TraceInput.Frame:
-                PresentAt(input.Time, input.SkippedFrames, recordedClip: input.Clip, recordedFrame: input.Frame);
+                PresentAt(input.Time, input.SkippedFrames,
+                    recordedClip: originalInput ? input.Clip : null, recordedFrame: originalInput ? input.Frame : null);
                 break;
             case TraceInput.Down when input.Point is { } down:
-                var hit = input.Hit ?? canvas.CanGrab(down);
-                var captured = hit && input.Captured == true;
+                var hit = originalInput ? input.Hit ?? canvas.CanGrab(down) :
+                    canvas.CanGrab(down, silhouette: mode != PreviewPhysicsMode.Original);
+                // A miss skipped CaptureMouse. In the corrected replay only an actual failed capture is binding.
+                var captured = hit && (originalInput ? input.Captured == true : input.Captured != false || input.Hit == false);
                 ObserveHit(input.Time, down, hit, captured);
                 if (captured)
-                    gesture.Press(down);
+                    PressPointer(input.Time, down);
                 break;
             case TraceInput.Move when input.Point is { } move:
                 MovePointer(input.Time, move);
@@ -294,6 +335,7 @@ internal sealed partial class PhysicsPreview
         canvas.SetFit(false);
         canvas.SetHit(null);
         parameters.IsEnabled = platforms.IsEnabled = localDrop.IsEnabled = true;
+        ReflectSettings(settings);
         ResizeWorld();
         ResetBody();
         UpdateClock();
@@ -315,9 +357,10 @@ internal sealed partial class PhysicsPreview
 
     // The automatic WPF probe uses the same adapter calls as the replay button, without dispatcher pacing.
     internal (PhysicsState Final, PhysicsState[] FixedStates, TraceMetrics? Metrics) ProbeTrace(PhysicsTrace trace, bool observe,
-        bool diagnostics)
+        bool diagnostics, PreviewPhysicsMode variant = PreviewPhysicsMode.Original)
     {
         overlay.IsChecked = diagnostics;
+        mode = variant;
         var data = BeginReplay(trace, observe);
         var states = new List<PhysicsState>();
         void Collect(PhysicsStepObservation step) => states.Add(step.State);
@@ -338,17 +381,17 @@ internal sealed partial class PhysicsPreview
     {
         if (savedTrace is not { } trace)
         {
-            traceStatus.Text = "Откройте или запишите A";
+            traceStatus.Text = "Откройте или создайте запись";
             return;
         }
-        var dialog = new SaveFileDialog { Filter = "Запись физики (*.json)|*.json", FileName = "variant-a.json" };
+        var dialog = new SaveFileDialog { Filter = "Запись физики (*.json)|*.json", FileName = "physics-trace.json" };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true)
             return;
         WithTraceFile(() =>
         {
             File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(trace, PhysicsTrace.Json));
             savedMetrics?.Write(Path.ChangeExtension(dialog.FileName, ".metrics.json"), trace);
-            traceStatus.Text = "Экспорт A завершён";
+            traceStatus.Text = "Экспорт завершён";
         });
     }
 
@@ -356,13 +399,13 @@ internal sealed partial class PhysicsPreview
     {
         if (savedTrace is not { } trace || savedMetrics is not { } result || result.Steps.Count == 0)
         {
-            traceStatus.Text = "Для графиков нужен прогон A";
+            traceStatus.Text = "Для графиков нужен прогон";
             return;
         }
         var owner = Window.GetWindow(this);
         new Window
         {
-            Owner = owner, Title = "Физика A · графики", Width = 890, Height = 680,
+            Owner = owner, Title = $"{result.Variant ?? LabelFor(PreviewPhysicsMode.Original)} · графики", Width = 890, Height = 680,
             MinWidth = 720, MinHeight = 440, Content = new PhysicsTracePlot(trace, result),
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         }.Show();
@@ -373,7 +416,7 @@ internal sealed partial class PhysicsPreview
         try { action(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
-            MessageBox.Show(Window.GetWindow(this), error.Message, "Физика A", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this), error.Message, "Физика", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

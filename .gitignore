@@ -49,6 +49,7 @@
 !/src/MiniNastya.Core/Physics/PhysicsEngine.cs
 !/src/MiniNastya.Core/Physics/Box2DScene.cs
 !/src/MiniNastya.Core/Physics/PointerGesture.cs
+!/src/MiniNastya.Core/Physics/PinGrip.cs
 !/tests/
 !/tests/MiniNastya.Animation.Tests/
 !/tests/MiniNastya.Animation.Tests/MiniNastya.Animation.Tests.csproj
@@ -62,3 +63,4 @@
 !/tools/verify_e04p21/
 !/tools/verify_e04p21/PreviewProbe.csproj
 !/tools/verify_e04p21/Program.cs
+!/tools/verify_e04p21/Comparison.cs

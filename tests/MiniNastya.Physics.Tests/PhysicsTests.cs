@@ -458,6 +458,163 @@ public sealed class PhysicsTests
         return states.ToArray();
     }
 
+    [Theory]
+    [InlineData(2, CancelReason.None)]
+    [InlineData(7, CancelReason.None)]
+    [InlineData(12, CancelReason.None)]
+    [InlineData(7, CancelReason.LostCapture)]
+    [InlineData(7, CancelReason.FocusLost)]
+    public void PinCatchAndEarlyReleasePreserveThePhysicalState(int frames, CancelReason reason)
+    {
+        using var engine = new PhysicsEngine(new Dip(0, 100), Open, gripModel: GripModel.Revolute);
+        engine.ResetClock(0);
+        engine.AdvanceTo(6 * Dt, Open);
+        var gesture = new PointerGesture(engine, deduplicate: true);
+        var before = engine.Current;
+        var local = engine.Geometry.Foot;
+        var hit = before.Center + local.Rotate(before.Angle);
+        Assert.True(gesture.Press(hit, local));
+        Assert.Equal(BodyPhase.Held, engine.Current.Phase);
+        Assert.Equal(local, engine.LocalGripAnchor);
+        Assert.Equal(before.Center, engine.Current.Center);
+        Assert.Equal(before.Angle, engine.Current.Angle);
+        Assert.Equal(before.Velocity, engine.Current.Velocity);
+        Assert.Equal(before.AngularVelocity, engine.Current.AngularVelocity);
+        PhysicsStepObservation step = default;
+        engine.StepObserved += observed => step = observed;
+        for (var i = 1; i <= frames; i++)
+        {
+            var time = (6 + i) * Dt;
+            gesture.Move(time, hit + new Dip(i * 5, -i * 3));
+            engine.AdvanceTo(time, Open);
+        }
+        Assert.Equal(local, step.InitialLocalAnchor);
+        Assert.InRange(step.TakeUpProgress!.Value, 0.001, 0.99);
+        Assert.True((engine.LocalGripAnchor - engine.Geometry.Collar).Length < (local - engine.Geometry.Collar).Length);
+        var held = engine.Current;
+        var drawn = engine.SamplePose();
+        if (reason == CancelReason.None)
+            Assert.Equal(GestureResult.Released, gesture.Release());
+        else
+            Assert.Equal(GestureResult.Cancelled, gesture.Cancel(reason));
+        Assert.Equal(BodyPhase.Airborne, engine.Current.Phase);
+        Assert.Null(engine.JointTarget);
+        Assert.Equal(drawn.Center, engine.SamplePose().Center);
+        Assert.Equal(drawn.Angle, engine.SamplePose().Angle);
+        Assert.Equal(held.Center, engine.Current.Center);
+        Assert.Equal(held.Angle, engine.Current.Angle);
+        Assert.Equal(held.Velocity, engine.Current.Velocity);
+        Assert.Equal(held.AngularVelocity, engine.Current.AngularVelocity);
+        var events = new List<PhysicsEvent>();
+        while (engine.TryReadEvent(out var entry))
+            events.Add(entry);
+        var end = Assert.Single(events, e => e.Kind is PhysicsEventKind.Released or PhysicsEventKind.GrabCancelled);
+        Assert.Equal(reason, end.Reason);
+        Assert.Equal(reason == CancelReason.None ? 1.0 : null, end.ThrowGain);
+        Assert.Equal(GestureResult.None, gesture.Release());
+        Assert.True(gesture.Press(engine.Current.Collar.Position, engine.Geometry.Collar));
+        Assert.Equal(engine.Geometry.Collar, engine.LocalGripAnchor);
+    }
+
+    [Fact]
+    public void PinKeepsCaptureAtWallAndFollowsThePointerBack()
+    {
+        var world = new WorldSnapshot(new Arena(0, 0, 420, 680));
+        using var engine = new PhysicsEngine(new Dip(210, 330), world, gripModel: GripModel.Revolute);
+        engine.ResetClock(0);
+        var hit = engine.Current.Collar.Position;
+        Assert.True(engine.BeginGrab(hit, engine.Geometry.Collar));
+        var constrained = 0;
+        engine.StepObserved += step =>
+        {
+            if (step.TargetLimited == true)
+                constrained++;
+            Assert.InRange(engine.Geometry.Extreme(step.State.Center, step.State.Angle, new(1, 0)).X, 0, 421);
+        };
+        for (var i = 1; i <= 138; i++)
+        {
+            var delta = 9 * (i <= 60 ? i : Math.Max(0, 120 - i));
+            Assert.True(engine.SamplePointer(i * Dt, hit + new Dip(delta, 0)));
+            engine.AdvanceTo(i * Dt, world);
+            Assert.Equal(BodyPhase.Held, engine.Current.Phase);
+        }
+        Assert.True(constrained > 20);
+        Assert.InRange((hit - engine.Current.Collar.Position).Length, 0, 1);
+        Assert.True(engine.Release());
+        Assert.Null(engine.JointTarget);
+    }
+
+    [Fact]
+    public void PinDelaysTransferByTheFloorAndResumesItAfterLifting()
+    {
+        var world = new WorldSnapshot(new Arena(0, 0, 420, 680));
+        var geometry = new BodyGeometry();
+        using var engine = new PhysicsEngine(new Dip(210, world.Bounds.Bottom - geometry.Foot.Y), world,
+            geometry: geometry, gripModel: GripModel.Revolute);
+        engine.ResetClock(0);
+        var hit = engine.Current.Foot.Position;
+        Assert.True(engine.BeginGrab(hit, geometry.Foot));
+        PhysicsStepObservation step = default;
+        engine.StepObserved += observed => step = observed;
+        for (var i = 1; i <= 30; i++)
+            engine.AdvanceTo(i * Dt, world);
+        Assert.True(step.TargetLimited);
+        Assert.InRange(step.TakeUpProgress!.Value, 0, 0.99);
+        Assert.Equal(BodyPhase.Held, engine.Current.Phase);
+        for (var i = 31; i <= 112; i++)
+        {
+            Assert.True(engine.SamplePointer(i * Dt, hit - new Dip(0, Math.Min(i - 30, 24) * 7.5)));
+            engine.AdvanceTo(i * Dt, world);
+        }
+        Assert.False(step.TargetLimited);
+        Assert.Equal(1, step.TakeUpProgress);
+        Assert.Equal(geometry.Collar, step.LocalAnchor);
+        Assert.Equal(BodyPhase.Held, engine.Current.Phase);
+    }
+
+    [Fact]
+    public void PinRepeatedGripAndThrowDecorrelateFromThePreviousAnchor()
+    {
+        var world = new WorldSnapshot(new Arena(-800, -200, 800, 360));
+        using var engine = new PhysicsEngine(new Dip(0, 210), world, gripModel: GripModel.Revolute);
+        var tick = 0;
+        engine.ResetClock(0);
+        var boosted = 0;
+        for (var cycle = 0; cycle < 100; cycle++)
+        {
+            var point = engine.Current.Collar.Position;
+            Assert.True(engine.BeginGrab(point, engine.Geometry.Collar));
+            for (var i = 1; i <= 28; i++)
+            {
+                var elapsed = ++tick * Dt;
+                var offset = new Dip(0, -Math.Min(i, 20) * 4 - Math.Max(0, i - 20) * 6);
+                Assert.True(engine.SamplePointer(elapsed, point + offset));
+                engine.AdvanceTo(elapsed, world);
+            }
+            Assert.NotNull(engine.JointTarget);
+            var before = engine.Current;
+            Assert.True(engine.Release());
+            Assert.Null(engine.JointTarget);
+            Assert.Equal(before.Center, engine.Current.Center);
+            Assert.Equal(before.Angle, engine.Current.Angle);
+            Assert.Equal(before.AngularVelocity, engine.Current.AngularVelocity);
+            var observed = new List<PhysicsEvent>();
+            while (engine.TryReadEvent(out var entry))
+                observed.Add(entry);
+            var release = Assert.Single(observed, e => e.Kind == PhysicsEventKind.Released);
+            Assert.InRange(release.ThrowGain!.Value, 1, engine.Settings.ThrowGain);
+            if (release.ThrowGain > 1)
+                boosted++;
+            Assert.InRange((engine.Current.Velocity - before.Velocity * release.ThrowGain.Value).Length, 0, 0.01);
+            for (var i = 0; i < 145; i++)
+                engine.AdvanceTo(++tick * Dt, world);
+            Assert.True(engine.Current.Center.IsPosition);
+            Assert.InRange(engine.Current.Velocity.Length, 0, engine.Settings.LinearSpeedLimit + 0.01);
+        }
+        Assert.True(boosted > 90);
+        Assert.Equal(0, engine.DiscardedEvents);
+    }
+
     private static void Orbit(Scene scene, int sign, double seconds, Dip? origin = null)
     {
         var start = scene.Time;

@@ -23,7 +23,10 @@ public readonly record struct Contact(string SurfaceId, Dip Point, double Impact
 }
 
 public readonly record struct PhysicsEvent(PhysicsEventKind Kind, double Time, BodyPhase Phase,
-    Contact? Contact = null, CancelReason Reason = CancelReason.None, Reaction Reaction = Reaction.Playful, int Turn = 0);
+    Contact? Contact = null, CancelReason Reason = CancelReason.None, Reaction Reaction = Reaction.Playful, int Turn = 0)
+{
+    public double? ThrowGain { get; init; }
+}
 
 public readonly record struct PhysicsState(
     Dip Center, Dip Velocity, Dip Acceleration, double Angle, double AngularVelocity, double AngularAcceleration,
@@ -40,7 +43,12 @@ public readonly record struct PhysicsPose(Dip Center, double Angle, Dip? Grab, D
 
 public readonly record struct PhysicsStepObservation(long Step, double Time, PhysicsState State, Dip? JointTarget,
     Dip? RestTarget, Dip? LatestPointer, double? PointerTime, Contact? Hit, bool AngularLimit, bool CursorLimit,
-    Dip LocalAnchor, double? TakeUpProgress);
+    Dip LocalAnchor, double? TakeUpProgress)
+{
+    public Dip? InitialLocalAnchor { get; init; }
+    public Dip? WorldAnchor { get; init; }
+    public bool? TargetLimited { get; init; }
+}
 
 internal sealed class MotionFeedback
 {

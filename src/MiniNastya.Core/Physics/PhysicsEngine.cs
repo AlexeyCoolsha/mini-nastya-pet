@@ -10,6 +10,8 @@ public sealed class PhysicsEngine : IDisposable
     private readonly Queue<PhysicsEvent> events = new();
     private readonly Queue<PointerSample> pointerSamples = new();
     private readonly Box2DScene scene;
+    private readonly PinGrip? pin;
+    private readonly bool responsivePresentation;
     private WorldSnapshot world;
     private Box2DScene.Kinematics body;
     private BodyPhase phase = BodyPhase.Airborne;
@@ -35,7 +37,8 @@ public sealed class PhysicsEngine : IDisposable
     private bool disposed;
     private Contact? lastHit;
 
-    public PhysicsEngine(Dip start, WorldSnapshot world, PhysicsSettings? settings = null, BodyGeometry? geometry = null)
+    public PhysicsEngine(Dip start, WorldSnapshot world, PhysicsSettings? settings = null, BodyGeometry? geometry = null,
+        GripModel gripModel = GripModel.Motor, bool responsivePresentation = false)
     {
         if (!start.IsPosition)
             throw new ArgumentOutOfRangeException(nameof(start));
@@ -44,7 +47,12 @@ public sealed class PhysicsEngine : IDisposable
         Geometry.Validate();
         Settings = settings ?? new();
         Settings.Validate();
-        scene = new(start, world.Bounds, Geometry, Settings);
+        if (!Enum.IsDefined(gripModel))
+            throw new ArgumentOutOfRangeException(nameof(gripModel));
+        scene = new(start, world.Bounds, Geometry, Settings, gripModel);
+        if (gripModel == GripModel.Revolute)
+            pin = new(Geometry, scene);
+        this.responsivePresentation = responsivePresentation || pin is not null;
         body = scene.Read();
         if (Bottom.Y >= world.Bounds.Bottom - 0.05)
         {
@@ -67,6 +75,8 @@ public sealed class PhysicsEngine : IDisposable
     public long DiscardedEvents { get; private set; }
     public Dip? JointTarget => scene.GripTarget;
     public Contact? LastHit => lastHit;
+    public bool UsesPin => pin is not null;
+    public Dip LocalGripAnchor => pin?.Local ?? Geometry.Collar;
 
     public void SetSettings(PhysicsSettings settings)
     {
@@ -116,6 +126,7 @@ public sealed class PhysicsEngine : IDisposable
                 while (pointerSamples.TryPeek(out var sample) && sample.Time <= now)
                     pointer = pointerSamples.Dequeue();
                 pointer = pointer with { Time = time };
+                pin?.ResetMotion(now, pointer.Position);
             }
             Previous = Current;
             Publish(PhysicsEventKind.TimeDiscontinuity);
@@ -132,10 +143,15 @@ public sealed class PhysicsEngine : IDisposable
             count++;
             Steps++;
             StepObserved?.Invoke(new(Steps, time, Current, scene.GripTarget,
-                grab is { } at ? at + Down * Settings.RestLength : null,
+                grab is { } at ? at + Down * (pin is null ? Settings.RestLength : 0) : null,
                 grab.HasValue ? latest.Position : null, grab.HasValue ? pointer.Time : null,
-                lastHit, scene.AngularLimit, scene.CursorLimit, Geometry.Collar,
-                grab.HasValue ? Math.Clamp(heldSeconds / 0.13, 0, 1) : null));
+                lastHit, scene.AngularLimit, scene.CursorLimit, LocalGripAnchor,
+                grab.HasValue ? pin?.Progress ?? Math.Clamp(heldSeconds / 0.13, 0, 1) : null)
+            {
+                InitialLocalAnchor = grab.HasValue ? pin?.InitialLocal : null,
+                WorldAnchor = grab.HasValue && pin is not null ? AttachmentAt(pin.Local).Position : null,
+                TargetLimited = grab.HasValue ? pin?.TargetLimited : null
+            });
         }
         return count;
     }
@@ -147,15 +163,20 @@ public sealed class PhysicsEngine : IDisposable
         clockStarted = true;
         pointerSamples.Clear();
         if (grab.HasValue)
+        {
             pointer = latest = new(now, latest.Position);
+            pin?.ResetMotion(now, latest.Position);
+        }
         Previous = Current;
     }
 
-    public bool BeginGrab(Dip at)
+    public bool BeginGrab(Dip at, Dip? localHit = null)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         var collar = AttachmentAt(Geometry.Collar).Position;
-        if (grab.HasValue || !at.IsPosition || (at - collar).Length > Settings.MaxLength)
+        var local = localHit ?? Geometry.Collar;
+        if (grab.HasValue || !at.IsPosition || (pin is null && (at - collar).Length > Settings.MaxLength) ||
+            (pin is not null && !(local.Length <= 320 * Geometry.SizeScale)))
             return false;
         grab = at;
         pointer = latest = new(wallTime, at);
@@ -163,7 +184,10 @@ public sealed class PhysicsEngine : IDisposable
         heldSeconds = 0;
         takeupOffset = collar - at;
         filteredTarget = collar;
-        scene.BeginGrip(collar);
+        if (pin is null)
+            scene.BeginGrip(collar, Geometry.Collar);
+        else
+            pin.Begin(local, at, body, wallTime);
         body = scene.Read();
         localSurface = null;
         supportId = null;
@@ -184,7 +208,7 @@ public sealed class PhysicsEngine : IDisposable
         if (!double.IsFinite(timestamp) || timestamp < latest.Time || timestamp > 1e9)
             return false;
         var jump = (position - latest.Position).Length;
-        if (!position.IsPosition || jump > Math.Clamp((timestamp - latest.Time) * 9500, 72, 180) ||
+        if (!position.IsPosition || (pin is null && jump > Math.Clamp((timestamp - latest.Time) * 9500, 72, 180)) ||
             pointerSamples.Count >= 1024)
         {
             Release(CancelReason.PointerDiscontinuity);
@@ -192,6 +216,7 @@ public sealed class PhysicsEngine : IDisposable
         }
         latest = new(timestamp, position);
         pointerSamples.Enqueue(latest);
+        pin?.RecordMotion(timestamp, position);
         return true;
     }
 
@@ -200,8 +225,17 @@ public sealed class PhysicsEngine : IDisposable
         if (!grab.HasValue)
             return false;
         scene.EndGrip();
-        // Removing the joint is the only handoff. No controller impulse, velocity reset, or orientation change.
         body = scene.Read();
+        double? gain = null;
+        if (pin is not null && reason == CancelReason.None)
+        {
+            gain = pin.ReleaseGain(wallTime, body.Velocity.Length, Settings);
+            if (gain > 1)
+            {
+                scene.ApplyThrowImpulse(body.Velocity * (Settings.Mass * (gain.Value - 1)));
+                body = scene.Read();
+            }
+        }
         if (Settings.DropMode == DropMode.Local)
         {
             var targetY = Math.Clamp(Bottom.Y + Settings.LocalDrop * Geometry.SizeScale, world.Bounds.Top, world.Bounds.Bottom);
@@ -216,8 +250,10 @@ public sealed class PhysicsEngine : IDisposable
         contact = null;
         contactSeconds = sinceLanding = 0;
         ChangePhase(BodyPhase.Airborne);
-        Publish(reason == CancelReason.None ? PhysicsEventKind.Released : PhysicsEventKind.GrabCancelled, reason);
+        Publish(reason == CancelReason.None ? PhysicsEventKind.Released : PhysicsEventKind.GrabCancelled, reason, gain: gain);
         Current = Snapshot();
+        if (responsivePresentation)
+            Previous = Current;
         return true;
     }
 
@@ -226,6 +262,8 @@ public sealed class PhysicsEngine : IDisposable
         var alpha = renderTime is { } elapsed && double.IsFinite(elapsed)
             ? Math.Clamp((elapsed - time) / Settings.TimeStep, 0, 1)
             : Interpolation;
+        if (responsivePresentation && grab.HasValue)
+            alpha = 1;
         var p = Previous.Center + (Current.Center - Previous.Center) * alpha;
         var a = Previous.Angle + (Current.Angle - Previous.Angle) * alpha;
         return new(p, a, grab.HasValue ? latest.Position : null, p + Geometry.Collar.Rotate(a),
@@ -240,10 +278,15 @@ public sealed class PhysicsEngine : IDisposable
         {
             heldSeconds += dt;
             grab = ReadPointer();
-            var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
-            var destination = grab.Value + takeupOffset * (1 - blend) + Down * (Settings.RestLength * blend);
-            filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / 0.032));
-            target = filteredTarget;
+            if (pin is null)
+            {
+                var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
+                var destination = grab.Value + takeupOffset * (1 - blend) + Down * (Settings.RestLength * blend);
+                filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / 0.032));
+                target = filteredTarget;
+            }
+            else
+                target = pin.Target(grab.Value, body, world, time, dt, Settings);
         }
 
         var recover = 0.0;
@@ -274,7 +317,7 @@ public sealed class PhysicsEngine : IDisposable
 
         if (grab is { } anchor)
         {
-            if ((AttachmentAt(Geometry.Collar).Position - anchor).Length > Settings.MaxLength)
+            if (pin is null && (AttachmentAt(Geometry.Collar).Position - anchor).Length > Settings.MaxLength)
                 Release(CancelReason.Unreachable);
         }
         else
@@ -287,7 +330,7 @@ public sealed class PhysicsEngine : IDisposable
         if (feedback.UpdateDizziness(body.Omega, free, Settings, dt))
             Publish(PhysicsEventKind.ReactionChanged);
 
-        var equilibrium = Down * Settings.RestLength - Geometry.Collar;
+        var equilibrium = Down * (pin is null ? Settings.RestLength : 0) - LocalGripAnchor;
         var lean = grab is { } point ? body.Center - point - equilibrium : default;
         poseSignals = feedback.UpdatePose(body.Velocity, lean, Stretch(), grab.HasValue, dt);
     }
@@ -398,8 +441,8 @@ public sealed class PhysicsEngine : IDisposable
         return new(body.Center + offset, body.Velocity + offset.Perpendicular() * body.Omega);
     }
 
-    private double Length() => grab is { } point ? (AttachmentAt(Geometry.Collar).Position - point).Length : 0;
-    private double Stretch() => Math.Clamp((Length() - Settings.RestLength) / Settings.StretchLimit, 0, 1);
+    private double Length() => grab is { } point ? (AttachmentAt(LocalGripAnchor).Position - point).Length : 0;
+    private double Stretch() => Math.Clamp((Length() - (pin is null ? Settings.RestLength : 0)) / Settings.StretchLimit, 0, 1);
 
     private PhysicsState Snapshot() => new(body.Center, body.Velocity, acceleration, body.Angle, body.Omega, angularAcceleration,
         Settings.Inertia * angularAcceleration, Settings.Inertia * body.Omega, phase, stage, grab, AttachmentAt(Geometry.Collar),
@@ -421,14 +464,15 @@ public sealed class PhysicsEngine : IDisposable
         Publish(PhysicsEventKind.PhaseChanged);
     }
 
-    private void Publish(PhysicsEventKind kind, CancelReason reason = CancelReason.None, int turn = 0, Contact? impact = null)
+    private void Publish(PhysicsEventKind kind, CancelReason reason = CancelReason.None, int turn = 0, Contact? impact = null,
+        double? gain = null)
     {
         if (events.Count == 256)
         {
             events.Dequeue();
             DiscardedEvents++;
         }
-        var value = new PhysicsEvent(kind, time, phase, impact ?? contact, reason, feedback.Reaction, turn);
+        var value = new PhysicsEvent(kind, time, phase, impact ?? contact, reason, feedback.Reaction, turn) { ThrowGain = gain };
         events.Enqueue(value);
         EventObserved?.Invoke(value, Snapshot());
     }

@@ -37,6 +37,7 @@ internal sealed class CharacterLayer : IDisposable
     private bool ownedCapture;
     private bool suppressButtonUp;
     private PoseTransform? drawnPose;
+    private BitmapSource? drawnPixels;
     private bool visible;
     private bool? topmost;
 
@@ -119,6 +120,7 @@ internal sealed class CharacterLayer : IDisposable
         bitmap?.Dispose();
         bitmap = null;
         drawnPose = null;
+        drawnPixels = null;
         if (!visible)
             return;
         ShowWindow(Handle, SwHide);
@@ -137,7 +139,11 @@ internal sealed class CharacterLayer : IDisposable
 
         try
         {
-            presentation.Present(frame.Image, pixels => DrawPose(pose, pixels));
+            presentation.Present(frame.Image, pixels =>
+            {
+                DrawPose(pose, pixels);
+                drawnPixels = pixels;
+            });
             presentation.Prefetch(player.NextImage);
         }
         catch (Exception exception) when (CharacterPack.IsResourceError(exception))
@@ -258,9 +264,10 @@ internal sealed class CharacterLayer : IDisposable
         var arena = world!.Bounds;
         var x = footScreenX is { } fx ? (fx - origin.X) / screenScale :
             arena.Right - 16 - (frame.Image.Region.Width - frame.Anchor("CenterOfMass").X) / pack.PixelsPerDip;
-        physics = new PhysicsEngine(new Dip(x, arena.Bottom - geometry.Foot.Y), world, geometry: geometry);
+        physics = new PhysicsEngine(new Dip(x, arena.Bottom - geometry.Foot.Y), world, geometry: geometry,
+            responsivePresentation: true);
         physics.ResetClock(time.Elapsed.TotalSeconds);
-        gesture = new PointerGesture(physics);
+        gesture = new PointerGesture(physics, deduplicate: true);
     }
 
     private void UpdateArena()
@@ -315,16 +322,24 @@ internal sealed class CharacterLayer : IDisposable
 
     private void PressMouse()
     {
-        if (physics is null || gesture is null || drawnPose is not { } pose || !GetCursorPos(out var input) ||
-            !PhysicsAnimation.IsCollar(pose, new System.Windows.Point(input.X, input.Y), physics.Geometry, screenScale))
+        if (physics is null || gesture is null || gesture.IsPressed || drawnPose is not { } pose ||
+            drawnPixels is not { } pixels || !GetCursorPos(out var input) ||
+            !PhysicsAnimation.HitsSilhouette(pose, new System.Windows.Point(input.X, input.Y), pixels, screenScale))
+        {
+            suppressButtonUp = gesture?.IsPressed != true;
             return;
+        }
         if (!physicsTimer.IsEnabled)
             physics.ResetClock(time.Elapsed.TotalSeconds);
-        if (!gesture.Press(ToWorld(input)))
-            return;
         foregroundAtPress = GetForegroundWindow();
         SetCapture(Handle);
         ownedCapture = GetCapture() == Handle;
+        if (!ownedCapture || !gesture.Press(ToWorld(input)))
+        {
+            suppressButtonUp = true;
+            EndCapture();
+            return;
+        }
         physicsTimer.Start();
     }
 
@@ -359,7 +374,7 @@ internal sealed class CharacterLayer : IDisposable
 
     private void CancelGesture(CancelReason reason)
     {
-        if (gesture?.IsDragging == true)
+        if (gesture?.IsPressed == true)
             suppressButtonUp = true;
         gesture?.Cancel(reason);
         EndCapture();
