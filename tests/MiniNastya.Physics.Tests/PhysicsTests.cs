@@ -419,7 +419,7 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         using var scene = new Scene(settings: PhysicsSettings.Interactive);
         HaltUnderPointer(scene);
-        double peak = 0, sum = 0, swing = 0;
+        double peak = 0, sum = 0, swing = 0, extension = 0, lateral = 0;
         var count = 0;
         for (int i = 1; i <= hz; i++)
         {
@@ -429,15 +429,21 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
             scene.Engine.AdvanceTo(scene.Time + t, Open);
             var view = scene.Engine.SamplePose();
             Assert.Equal(point, view.Grab);
-            var lag = Math.Abs(view.Collar.X - point.X);
+            var link = view.Collar - point;
+            extension = Math.Max(extension, link.Length - scene.Engine.Settings.RestLength);
+            if (link.Length >= scene.Engine.Settings.RestLength)
+                lateral = Math.Max(lateral, Math.Abs(link.X) / link.Length);
+            var lag = Math.Abs(link.X);
             peak = Math.Max(peak, lag);
             sum += lag;
             swing = Math.Max(swing, Math.Abs(view.Angle));
             count++;
         }
         output.WriteLine($"hz={hz} mean={sum / count:F2} peak={peak:F2} swing={swing:F2}");
-        Assert.InRange(sum / count, 0, 30);
-        Assert.InRange(peak, 0, 55);
+        output.WriteLine($"radial extension={extension:F2} lateral={lateral:F3}");
+        Assert.True(lateral > 0.7);
+        Assert.InRange(extension, 20, scene.Engine.Settings.StretchLimit);
+        Assert.True(peak < scene.Engine.Settings.MaxLength);
         Assert.True(swing > 0.3);
     }
 
@@ -591,8 +597,8 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         HaltUnderPointer(scene);
         var engine = scene.Engine;
         var stop = new Dip(140, 0);
-        double overshoot = 0, tail = 0;
-        for (int i = -240; i <= 60; i++)
+        double overshoot = 0, tail = 0, radialPeak = 0, residualStretch = 0;
+        for (int i = -240; i <= 480; i++)
         {
             double t = i / 120.0;
             var now = scene.Time + 2 + t;
@@ -601,17 +607,26 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
             engine.AdvanceTo(now, Open);
             var error = (engine.SamplePose(now).Collar - stop - new Dip(0, engine.Settings.RestLength)).Length;
             if (i > 0) overshoot = Math.Max(overshoot, error);
-            if (i >= 12) tail = Math.Max(tail, error);
+            if (i >= 0)
+            {
+                Assert.True((engine.JointTarget!.Value - stop).Length < 1e-6);
+                radialPeak = Math.Max(radialPeak, (engine.SamplePose(now).Collar - stop).Length);
+            }
+            if (i >= 12)
+                residualStretch = Math.Max(residualStretch, engine.Current.ClothLength - engine.Settings.RestLength);
+            if (i >= 420) tail = Math.Max(tail, error);
         }
         output.WriteLine($"stop peak={overshoot:F2} tail={tail:F2}");
-        Assert.InRange(overshoot, 0, 40);
+        output.WriteLine($"radial stop={radialPeak:F2} residual={residualStretch:F2}");
+        Assert.True(radialPeak < engine.Settings.MaxLength);
+        Assert.True(residualStretch < engine.Settings.StretchLimit / 2);
         Assert.InRange(tail, 0, 8);
     }
 
     [Theory]
     [InlineData(1)]
     [InlineData(-1)]
-    public void HeldBodySwingsPastStationaryCollarAndSettles(int sign)
+    public void HeldBodySwingsAboutStationaryCursorAndSettles(int sign)
     {
         using var scene = new Scene(settings: PhysicsSettings.Interactive);
         HaltUnderPointer(scene);
@@ -631,7 +646,7 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         output.WriteLine($"pendulum tilt={tilt:F3} rebound={rebound:F3} drift={drift:F2} final={final.Angle:F3}");
         Assert.True(tilt > 0.3);
         Assert.InRange(rebound, 0.1, tilt);
-        Assert.InRange(drift, 0, 5);
+        Assert.InRange(drift, 10, scene.Engine.Settings.RestLength);
         Assert.InRange(Math.Abs(final.Angle), 0, 0.05);
         Assert.Equal(BodyPhase.Held, final.Phase);
     }
@@ -718,6 +733,33 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         output.WriteLine($"spring overshoot={overshoot:F2} settled={error:F2}");
         Assert.InRange(overshoot, 1, 35);
         Assert.InRange(error, 0, 1);
+    }
+
+    [Fact]
+    public void TetherPullsAlongTheActualLinkAndLeavesSlackUnloaded()
+    {
+        var settings = PhysicsSettings.Interactive;
+        foreach (var distance in new[] { 24.0, 80.0 })
+        {
+            using var scene = new Scene(settings: settings);
+            HaltUnderPointer(scene);
+            var engine = scene.Engine;
+            var cursor = engine.Current.Collar.Position + new Dip(distance, 0);
+            var now = scene.Time + settings.TimeStep;
+            engine.SamplePointer(now, cursor);
+            engine.AdvanceTo(now, Open);
+            var state = engine.Current;
+            var force = state.ClothForce;
+            if (distance < settings.RestLength)
+                Assert.True(force.Length < 100);
+            else
+            {
+                var link = cursor - state.Collar.Position;
+                Assert.True(force.X > 0);
+                Assert.True(Dip.Dot(force, link) > 0.96 * force.Length * link.Length);
+                Assert.True(state.AngularVelocity > 0);
+            }
+        }
     }
 
     private static void Orbit(Scene scene, int sign, double seconds, Dip? origin = null)

@@ -9,8 +9,8 @@ public sealed record PhysicsSettings
     public static PhysicsSettings Interactive { get; } = new()
     {
         TimeStep = 1.0 / 120,
-        DragFrequency = 9,
-        DragDamping = 0.55,
+        DragFrequency = 6.5,
+        DragDamping = 0.6,
         Inertia = 3000,
         AngularDamping = 3.8,
         MaxDragForce = 65000,

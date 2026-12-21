@@ -73,7 +73,8 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
                 cursor += speed * h;
                 GripTarget = cursor;
             }
-            velocity = (velocity + new Dip(drive, settings.Gravity) * h) / (1 + settings.LinearDamping * h);
+            var drag = settings.LinearDamping + (target.HasValue && settings.ElasticGrip ? 2.1 : 0);
+            velocity = (velocity + new Dip(drive, settings.Gravity) * h) / (1 + drag * h);
             // Increase drag progressively near the spin limit, only while held.
             var excess = target.HasValue ? Math.Max(0, Math.Abs(omega) - settings.AngularSpeedLimit * 0.5) : 0;
             omega = (omega + recovery * h) / (1 + (settings.AngularDamping + excess * 1.5) * h);
@@ -111,8 +112,25 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         var stiffness = frequency * frequency;
         var damping = 2 * settings.DragDamping * frequency + h * stiffness;
         var relative = dampingReference - velocity - tangent * omega;
-        // The vertical rest span unfolds while the grip slides to the shoulders.
-        var stretch = cursor + Down * TetherLength - center - arm;
+        var stretch = cursor - center - arm;
+        if (settings.ElasticGrip)
+        {
+            // Leave tangential motion free so the body can swing around the cursor.
+            var length = stretch.Length;
+            GripForce = default;
+            if (length < 1e-6) return;
+            var axis = stretch / length;
+            var lever = Dip.Cross(arm, axis);
+            var inverseMass = 1 / settings.Mass + lever * lever / settings.Inertia;
+            // Dissipate radial speed as the fabric folds, without a compressive spring.
+            var radialSpeed = Dip.Dot(relative, axis);
+            if (length < TetherLength && radialSpeed >= 0) return;
+            var pull = stiffness * Math.Max(0, length - TetherLength) + damping * radialSpeed;
+            var tension = pull / ((1 + h * damping) * inverseMass);
+            GripForce = axis * Math.Clamp(tension, -settings.MaxDragForce, settings.MaxDragForce);
+            Impulse(arm, GripForce * h);
+            return;
+        }
         var acceleration = (stretch * stiffness + relative * damping) / (1 + h * damping);
         var inertia = settings.Inertia / settings.Mass + Dip.Dot(arm, arm);
         GripForce = ((acceleration - tangent * (Dip.Dot(tangent, acceleration) / inertia))
