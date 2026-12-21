@@ -33,8 +33,6 @@ internal sealed class CharacterLayer : IDisposable
     private WorldSnapshot? world;
     private PhysicsEngine? physics;
     private PointerGesture? gesture;
-    private nint foregroundAtPress;
-    private bool ownedCapture;
     private bool suppressButtonUp;
     private PoseTransform? drawnPose;
     private bool visible;
@@ -81,7 +79,7 @@ internal sealed class CharacterLayer : IDisposable
     {
         this.workArea = workArea;
         desiredDpi = dpi;
-        if (physics is null || display != monitor)
+        if (physics is null || (display != monitor && gesture?.IsPressed != true))
         {
             monitor = display;
             ResetSpace();
@@ -237,12 +235,6 @@ internal sealed class CharacterLayer : IDisposable
             case WmRButtonUp when visible:
                 dispatcher.BeginInvoke(DispatcherPriority.Input, ReactToClick);
                 return 0;
-            case WmCaptureChanged when ownedCapture:
-                CancelGesture(CancelReason.LostCapture);
-                return 0;
-            case WmCancelMode:
-                CancelGesture(CancelReason.FocusLost);
-                return 0;
         }
         return DefWindowProc(hwnd, message, wParam, lParam);
     }
@@ -295,9 +287,7 @@ internal sealed class CharacterLayer : IDisposable
         {
             // A non-activating layer may only receive captured messages over its visible area.
             // Poll an already armed gesture to observe release and absolute coordinates outside that area.
-            if (foregroundAtPress != GetForegroundWindow())
-                CancelGesture(CancelReason.FocusLost);
-            else if ((GetAsyncKeyState(GetSystemMetrics(SmSwapButton) == 0 ? VkLeftButton : VkRightButton) & 0x8000) == 0)
+            if (!PrimaryButtonDown() && GetCursorPos(out _))
             {
                 FinishGesture();
                 suppressButtonUp = true;
@@ -329,9 +319,7 @@ internal sealed class CharacterLayer : IDisposable
             physics.ResetClock(time.Elapsed.TotalSeconds);
         if (!gesture.Press(ToWorld(input)))
             return;
-        foregroundAtPress = GetForegroundWindow();
         SetCapture(Handle);
-        ownedCapture = GetCapture() == Handle;
         displayPulse.Start();
     }
 
@@ -340,10 +328,7 @@ internal sealed class CharacterLayer : IDisposable
         if (physics is null || world is null || gesture?.IsPressed != true)
             return;
         if (!GetCursorPos(out var input))
-        {
-            CancelGesture(CancelReason.LostCapture);
             return;
-        }
         var t = time.Elapsed.TotalSeconds;
         if (!gesture.IsDragging)
             physics.AdvanceTo(t, world);
@@ -374,7 +359,6 @@ internal sealed class CharacterLayer : IDisposable
 
     private void EndCapture()
     {
-        ownedCapture = false;
         if (Handle != 0 && GetCapture() == Handle)
             ReleaseCapture();
     }

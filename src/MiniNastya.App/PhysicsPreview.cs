@@ -115,15 +115,6 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         canvas.MouseLeftButtonDown += Press;
         canvas.MouseMove += Move;
         canvas.MouseLeftButtonUp += Release;
-        canvas.LostMouseCapture += (_, _) => StopGesture(CancelReason.LostCapture);
-        PreviewKeyDown += (_, args) =>
-        {
-            if (args.Key == Key.Escape && gesture.IsPressed)
-            {
-                StopGesture(CancelReason.LostCapture);
-                args.Handled = true;
-            }
-        };
         overlay.Click += (_, _) =>
         {
             metrics.Visibility = overlay.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -140,6 +131,17 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         timer.Tick += (_, _) =>
         {
             var time = now;
+            if (gesture.IsPressed && !canvas.IsMouseCaptured && NativeMethods.GetCursorPos(out var cursor))
+            {
+                var point = ToDip(canvas.PointFromScreen(new System.Windows.Point(cursor.X, cursor.Y)));
+                var held = NativeMethods.PrimaryButtonDown();
+                if (recording is not null)
+                    Record(new(time, held ? TraceInput.Move : TraceInput.Up, point, Button: held));
+                if (held)
+                    MovePointer(time, point);
+                else
+                    ReleasePointer(time, point);
+            }
             if (recording is not null)
                 Record(new(time, TraceInput.Tick));
             UpdatePhysics(time);

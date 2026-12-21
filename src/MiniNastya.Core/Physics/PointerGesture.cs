@@ -28,13 +28,17 @@ public sealed class PointerGesture(PhysicsEngine physics)
             return GestureResult.None;
         if (!dragging)
         {
-            if (!physics.BeginGrab(position))
+            if (!position.IsPosition)
+                return GestureResult.None;
+            if (!physics.BeginGrab(down, hitTested: true))
                 return Cancel(CancelReason.Unreachable);
+            physics.SamplePointer(time, position);
             dragging = true;
             return GestureResult.GrabStarted;
         }
 
-        return physics.SamplePointer(time, position) ? GestureResult.None : Cancel(CancelReason.PointerDiscontinuity);
+        physics.SamplePointer(time, position);
+        return GestureResult.None;
     }
 
     public GestureResult Release()

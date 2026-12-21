@@ -298,14 +298,13 @@ internal sealed class Box2DScene : IDisposable
         Wall("$left", new(bounds.Left - pad, y), WallThickness, bounds.Height + WallThickness);
         Wall("$right", new(bounds.Right + pad, y), WallThickness, bounds.Height + WallThickness);
 
-        // A monitor/work-area change may leave the old position inside a newly placed wall.
+        MoveInsideBounds(Read().Center);
+    }
+
+    internal void MoveInsideBounds(Dip desired)
+    {
         var body = Read();
-        var min = new Dip(bounds.Left - (geometry.Extreme(body.Center, angle, Right * -1).X - body.Center.X),
-            bounds.Top - (geometry.Extreme(body.Center, angle, Down * -1).Y - body.Center.Y));
-        var max = new Dip(bounds.Right - (geometry.Extreme(body.Center, angle, Right).X - body.Center.X),
-            bounds.Bottom - (geometry.Extreme(body.Center, angle, Down).Y - body.Center.Y));
-        var corrected = new Dip(min.X <= max.X ? Math.Clamp(body.Center.X, min.X, max.X) : x,
-            min.Y <= max.Y ? Math.Clamp(body.Center.Y, min.Y, max.Y) : max.Y);
+        var corrected = geometry.InsideBounds(bounds, desired, angle);
         if ((body.Center - corrected).Length > 0.01)
         {
             b2Body_SetTransform(character, Position(corrected), b2Body_GetRotation(character));

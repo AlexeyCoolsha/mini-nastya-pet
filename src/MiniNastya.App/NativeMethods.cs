@@ -26,6 +26,9 @@ internal static class NativeMethods
     internal const int WmDpiChanged = 0x02E0;
     internal const int SpiSetWorkArea = 0x002F;
     internal const int SmSwapButton = 23;
+    internal static bool PrimaryButtonDown() =>
+        (GetAsyncKeyState(GetSystemMetrics(SmSwapButton) == 0 ? VkLeftButton : VkRightButton) & 0x8000) != 0;
+
     internal const int VkLeftButton = 0x01;
     internal const int VkRightButton = 0x02;
     internal const int MaNoActivate = 3;

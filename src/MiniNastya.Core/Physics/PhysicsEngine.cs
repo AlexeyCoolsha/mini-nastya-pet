@@ -151,11 +151,13 @@ public sealed class PhysicsEngine : IDisposable
         Previous = Current;
     }
 
-    public bool BeginGrab(Dip at)
+    public bool BeginGrab(Dip at) => BeginGrab(at, false);
+
+    internal bool BeginGrab(Dip at, bool hitTested)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         var collar = AttachmentAt(Geometry.Collar).Position;
-        if (grab.HasValue || !at.IsPosition || (at - collar).Length > Settings.MaxLength)
+        if (grab.HasValue || !at.IsPosition || (!hitTested && (at - collar).Length > Settings.MaxLength))
             return false;
         grab = at;
         pointer = latest = new(wallTime, at);
@@ -183,13 +185,10 @@ public sealed class PhysicsEngine : IDisposable
             return false;
         if (!double.IsFinite(timestamp) || timestamp < latest.Time || timestamp > 1e9)
             return false;
-        var jump = (position - latest.Position).Length;
-        if (!position.IsPosition || jump > Math.Clamp((timestamp - latest.Time) * 9500, 72, 180) ||
-            pointerSamples.Count >= 1024)
-        {
-            Release(CancelReason.PointerDiscontinuity);
+        if (!position.IsPosition)
             return false;
-        }
+        if (pointerSamples.Count >= 1024)
+            pointerSamples.Dequeue();
         latest = new(timestamp, position);
         pointerSamples.Enqueue(latest);
         return true;
@@ -228,8 +227,24 @@ public sealed class PhysicsEngine : IDisposable
             : Interpolation;
         var p = Previous.Center + (Current.Center - Previous.Center) * alpha;
         var a = Previous.Angle + (Current.Angle - Previous.Angle) * alpha;
+        if (grab.HasValue)
+            p = LimitGrip(p, a, latest.Position);
         return new(p, a, grab.HasValue ? latest.Position : null, p + Geometry.Collar.Rotate(a),
             Geometry.Extreme(p, a, Down));
+    }
+
+    // Project the collar onto the reach limit, keeping the body inside the arena.
+    // At an unreachable corner the pointer stays exact and the wall takes priority.
+    private Dip LimitGrip(Dip center, double angle, Dip anchor)
+    {
+        var target = anchor - Geometry.Collar.Rotate(angle);
+        var delta = center - target;
+        var distance = delta.Length;
+        if (distance <= Settings.MaxLength)
+            return center;
+        var limited = Geometry.InsideBounds(world.Bounds, target + delta * (Settings.MaxLength / distance), angle);
+        return (limited - target).Length <= Settings.MaxLength + 1e-6
+            ? limited : Geometry.InsideBounds(world.Bounds, target, angle);
     }
 
     private void Tick(double stepStart, double dt)
@@ -264,6 +279,16 @@ public sealed class PhysicsEngine : IDisposable
         scene.SyncSurfaces(world, localSurface, stepStart, dt, supportId);
         scene.Step(dt, target, recover, groundedDrive);
         body = scene.Read();
+        if (grab is { } anchor)
+        {
+            var corrected = LimitGrip(body.Center, body.Angle, anchor);
+            if (corrected != body.Center)
+            {
+                scene.MoveInsideBounds(corrected);
+                body = scene.Read();
+                filteredTarget = body.Center + Geometry.Collar.Rotate(body.Angle);
+            }
+        }
         acceleration = (body.Velocity - before.Velocity) / dt;
         angularAcceleration = (body.Omega - before.Omega) / dt;
 
@@ -272,12 +297,7 @@ public sealed class PhysicsEngine : IDisposable
         if (collision is { Contact.ImpactSpeed: >= 120 } hit)
             Publish(PhysicsEventKind.Impact, impact: hit.Contact);
 
-        if (grab is { } anchor)
-        {
-            if ((AttachmentAt(Geometry.Collar).Position - anchor).Length > Settings.MaxLength)
-                Release(CancelReason.Unreachable);
-        }
-        else
+        if (!grab.HasValue)
             UpdateLanding(scene.GroundContact(), collision is { IsGround: true } tracked ? tracked.Contact : null, dt);
 
         var free = phase is BodyPhase.Held or BodyPhase.Airborne || stage == LandingStage.Bouncing;
@@ -385,8 +405,6 @@ public sealed class PhysicsEngine : IDisposable
             localSurface = null;
             scene.SetBounds(world.Bounds);
             body = scene.Read();
-            if (topology && grab.HasValue)
-                Release(CancelReason.TopologyChanged);
             Current = Previous = Snapshot();
         }
     }

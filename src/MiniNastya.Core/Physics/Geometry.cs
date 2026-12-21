@@ -112,6 +112,19 @@ public sealed record BodyGeometry
             throw new ArgumentOutOfRangeException(nameof(BodyGeometry));
     }
 
+    public Dip InsideBounds(Arena bounds, Dip desired, double angle)
+    {
+        var x = (bounds.Left + bounds.Right) / 2;
+        var right = new Dip(1, 0);
+        var down = new Dip(0, 1);
+        var min = new Dip(bounds.Left - Extreme(default, angle, right * -1).X,
+            bounds.Top - Extreme(default, angle, down * -1).Y);
+        var max = new Dip(bounds.Right - Extreme(default, angle, right).X,
+            bounds.Bottom - Extreme(default, angle, down).Y);
+        return new Dip(min.X <= max.X ? Math.Clamp(desired.X, min.X, max.X) : x,
+            min.Y <= max.Y ? Math.Clamp(desired.Y, min.Y, max.Y) : max.Y);
+    }
+
     internal Dip Extreme(Dip center, double angle, Dip direction)
     {
         var head = Head.Rotate(angle);

@@ -159,8 +159,6 @@ internal sealed partial class PhysicsPreview
     {
         if (recording is not null)
             Record(new(now, TraceInput.Focus, Focused: focused));
-        if (!focused)
-            StopGesture(CancelReason.FocusLost);
     }
 
     private void OpenTrace()
