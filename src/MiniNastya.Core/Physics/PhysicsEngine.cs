@@ -235,7 +235,7 @@ public sealed class PhysicsEngine : IDisposable
             var residual = alpha * Settings.TimeStep;
             a = Current.Angle + Current.AngularVelocity * residual;
             p = Geometry.InsideBounds(world.Bounds, Current.Center + Current.Velocity * residual, a);
-            if (grab.HasValue)
+            if (grab.HasValue && !Settings.ElasticGrip)
                 p = LimitGrip(p, a, latest.Position);
         }
         return new(p, a, grab.HasValue ? latest.Position : null, p + GripLocal.Rotate(a),
@@ -271,6 +271,12 @@ public sealed class PhysicsEngine : IDisposable
             var destination = grab.Value + takeupOffset * (1 - blend) + Down * (Settings.RestLength * blend);
             filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / Settings.PointerSmoothing));
             target = filteredTarget;
+            if (Settings.ElasticGrip)
+            {
+                // Limit the spring extension, never project the body onto the cursor.
+                var attachment = AttachmentAt(GripLocal).Position;
+                target = attachment + (filteredTarget - attachment).Limited(Settings.MaxLength);
+            }
         }
 
         var recover = 0.0;
@@ -290,7 +296,7 @@ public sealed class PhysicsEngine : IDisposable
 
         scene.Step(world, localSurface, stepStart, dt, target, recover, groundedDrive);
         body = scene.Read();
-        if (grab is { } anchor)
+        if (!Settings.ElasticGrip && grab is { } anchor)
         {
             var corrected = LimitGrip(body.Center, body.Angle, anchor);
             if (corrected != body.Center)

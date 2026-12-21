@@ -664,6 +664,30 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(GestureResult.Released, gesture.Release());
     }
 
+    [Fact]
+    public void CatchAtFootCannotTeleportToDistantPointer()
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        var engine = scene.Engine;
+        var gesture = new PointerGesture(engine);
+        var start = engine.SamplePose().Center;
+        Assert.True(gesture.Press(start + engine.Geometry.Foot));
+        var cursor = new Dip(700, -250);
+        Assert.Equal(GestureResult.GrabStarted, gesture.Move(0, cursor));
+        Assert.Equal(start, engine.SamplePose().Center);
+        var last = start;
+        for (int i = 1; i <= 120; i++)
+        {
+            var time = i / 120.0;
+            gesture.Move(time, cursor);
+            engine.AdvanceTo(time, Open);
+            Assert.True((engine.Current.Center - last).Length <= engine.Settings.LinearSpeedLimit / 120 + 1e-6);
+            last = engine.Current.Center;
+            Assert.Equal(cursor, engine.SamplePose().Grab);
+        }
+        Assert.True((engine.Current.Collar.Position - cursor).Length < engine.Settings.MaxLength);
+    }
+
     private static void Orbit(Scene scene, int sign, double seconds, Dip? origin = null)
     {
         var start = scene.Time;

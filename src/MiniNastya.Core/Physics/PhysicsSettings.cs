@@ -13,11 +13,13 @@ public sealed record PhysicsSettings
         DragDamping = 1.15,
         Inertia = 3000,
         AngularDamping = 3.8,
-        MaxDragForce = 45000,
+        MaxDragForce = 65000,
         StretchLimit = 48,
-        PointerSmoothing = 0.008
+        ElasticGrip = true,
+        PointerSmoothing = 0.016
     };
 
+    public bool ElasticGrip { get; init; }
     public double PointerSmoothing { get; init; } = 0.032;
     public double Mass { get; init; } = 1;
     public double Inertia { get; init; } = 1250;
@@ -57,7 +59,7 @@ public sealed record PhysicsSettings
         Range(AngularDamping, 0.15, 5, nameof(AngularDamping));
         Range(DragFrequency, 1.5, 12, nameof(DragFrequency));
         Range(DragDamping, 0.20, 1.50, nameof(DragDamping));
-        Range(MaxDragForce, 2000, 45000, nameof(MaxDragForce));
+        Range(MaxDragForce, 2000, 65000, nameof(MaxDragForce));
         Range(RestLength, 30, 75, nameof(RestLength));
         Range(StretchLimit, 30, 150, nameof(StretchLimit));
         Range(Friction, 0, 1, nameof(Friction));

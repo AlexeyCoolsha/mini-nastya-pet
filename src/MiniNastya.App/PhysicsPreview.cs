@@ -262,7 +262,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         }
         var time = at ?? now;
         var pose = physics.SamplePose(time);
-        canvas.SetConstraints(overlay.IsChecked == true ? physics.JointTarget : null, physics.LastHit);
+        canvas.SetConstraints(physics.JointTarget, physics.LastHit);
         canvas.SetPose(pose, physics.Current, world, physics.LocalSurface, overlay.IsChecked == true);
         if (traceFrame && activeMetrics is { } observation)
         {
@@ -308,7 +308,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         ObserveHit(time, at, hit, captured);
         if (!captured)
             return;
-        if (!gesture.Press(at))
+        if (!gesture.Press(at, canvas.LocalPoint(at)))
         {
             canvas.ReleaseMouseCapture();
             return;
@@ -461,7 +461,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         SliderFor("Момент инерции", 450, 4500, s => s.Inertia, (s, v) => s with { Inertia = v });
         SliderFor("Частота пружины, Гц", 1.5, 12, s => s.DragFrequency, (s, v) => s with { DragFrequency = v });
         SliderFor("Затухание пружины", 0.2, 1.5, s => s.DragDamping, (s, v) => s with { DragDamping = v });
-        SliderFor("Предел силы захвата", 2000, 45000, s => s.MaxDragForce, (s, v) => s with { MaxDragForce = v });
+        SliderFor("Предел силы захвата", 2000, 65000, s => s.MaxDragForce, (s, v) => s with { MaxDragForce = v });
         SliderFor("Линейное демпфирование", 0, 3, s => s.LinearDamping, (s, v) => s with { LinearDamping = v });
         SliderFor("Угловое демпфирование", 0.15, 5, s => s.AngularDamping, (s, v) => s with { AngularDamping = v });
         SliderFor("Трение контакта", 0, 1, s => s.Friction, (s, v) => s with { Friction = v });
@@ -522,7 +522,6 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
 {
     private static readonly Brush Background = new SolidColorBrush(Color.FromRgb(35, 38, 45));
     private static readonly Pen Support = new(Brushes.MediumTurquoise, 2);
-    private static readonly Pen Tether = new(Brushes.Gold, 2);
     private static readonly Pen Speed = new(Brushes.LightSkyBlue, 2);
     private static readonly Pen Acceleration = new(Brushes.Salmon, 2);
     private static readonly Pen Force = new(Brushes.Gold, 2);
@@ -587,6 +586,8 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         (this.pose, this.state, this.world, this.temporary, this.debug) = (pose, state, world, temporary, debug);
         InvalidateVisual();
     }
+
+    internal Dip LocalPoint(Dip point) => (point - pose.Center).Rotate(-pose.Angle);
 
     internal bool CanGrab(Dip point)
     {
@@ -656,8 +657,8 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
 
         if (TetherEnd is { } grab)
         {
-            drawing.DrawLine(Tether, PointAt(pose.Collar), PointAt(grab));
-            Dot(drawing, grab, Brushes.Gold, 4);
+            new GripGuide(PointAt(grab), PointAt(target ?? grab), PointAt(pose.Collar),
+                PointAt(pose.Center + geometry.Collar.Rotate(pose.Angle))).Draw(drawing);
         }
         else
             drawing.DrawEllipse(null, Support, PointAt(GripMark()), 6, 6);

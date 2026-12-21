@@ -127,3 +127,35 @@ internal sealed class PhysicsAnimation(CharacterPack pack, AnimationPlayer playe
         };
     }
 }
+
+// Screen-space diagnostics shared by the desktop and Preview.
+internal readonly record struct GripGuide(Point Cursor, Point Target, Point Attachment, Point Collar)
+{
+    internal Rect Bounds
+    {
+        get
+        {
+            var bounds = new Rect(Cursor, Attachment);
+            bounds.Union(Target);
+            bounds.Union(Collar);
+            bounds.Inflate(8, 8);
+            return bounds;
+        }
+    }
+
+    internal void Draw(System.Windows.Media.DrawingContext dc, double x = 0, double y = 0)
+    {
+        var offset = new Vector(x, y);
+        dc.DrawLine(Outline, Cursor - offset, Attachment - offset);
+        dc.DrawLine(ThreadPen, Cursor - offset, Attachment - offset);
+        dc.DrawEllipse(System.Windows.Media.Brushes.Cyan, Border, Cursor - offset, 4, 4);
+        dc.DrawEllipse(System.Windows.Media.Brushes.LimeGreen, Border, Target - offset, 4, 4);
+        dc.DrawEllipse(System.Windows.Media.Brushes.Gold, Border, Attachment - offset, 3, 3);
+        dc.DrawEllipse(null, CollarPen, Collar - offset, 6, 6);
+    }
+
+    private static readonly System.Windows.Media.Pen Outline = new(System.Windows.Media.Brushes.Black, 3);
+    private static readonly System.Windows.Media.Pen ThreadPen = new(System.Windows.Media.Brushes.Gold, 1.5);
+    private static readonly System.Windows.Media.Pen Border = new(System.Windows.Media.Brushes.Black, 1);
+    private static readonly System.Windows.Media.Pen CollarPen = new(System.Windows.Media.Brushes.DeepPink, 2);
+}

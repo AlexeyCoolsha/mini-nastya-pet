@@ -37,6 +37,7 @@ internal sealed class CharacterLayer : IDisposable
     private PointerGesture? gesture;
     private bool suppressButtonUp;
     private PoseTransform? drawnPose;
+    private GripGuide? drawnGuide;
     private bool visible;
     private bool? topmost;
 
@@ -134,12 +135,16 @@ internal sealed class CharacterLayer : IDisposable
         var physical = physics.SamplePose(time.Elapsed.TotalSeconds);
         var pose = new PoseTransform(frame, ToScreen(physical.Center), screenScale / pack.PixelsPerDip,
             Support: "CenterOfMass", Angle: Math.IEEERemainder(physical.Angle, Math.Tau));
-        if (drawnPose == pose)
+        GripGuide? guide = physical.Grab is { } cursor
+            ? new(ToScreen(cursor), ToScreen(physics.JointTarget ?? cursor), ToScreen(physical.Collar),
+                ToScreen(physical.Center + physics.Geometry.Collar.Rotate(physical.Angle)))
+            : null;
+        if (drawnPose == pose && drawnGuide == guide)
             return true;
 
         try
         {
-            presentation.Present(frame.Image, pixels => DrawPose(pose, pixels));
+            presentation.Present(frame.Image, pixels => DrawPose(pose, pixels, guide));
             presentation.Prefetch(player.NextImage);
         }
         catch (Exception exception) when (CharacterPack.IsResourceError(exception))
@@ -148,12 +153,20 @@ internal sealed class CharacterLayer : IDisposable
             return false;
         }
         drawnPose = pose;
+        drawnGuide = guide;
         return true;
     }
 
-    private void DrawPose(PoseTransform pose, BitmapSource pixels)
+    private void DrawPose(PoseTransform pose, BitmapSource pixels, GripGuide? guide)
     {
         var bounds = pose.Bounds;
+        if (guide is { } line)
+        {
+            // Clip exceptionally long cross-monitor drags to a bounded staging surface.
+            var viewport = bounds;
+            viewport.Inflate(768, 768);
+            bounds.Union(System.Windows.Rect.Intersect(viewport, line.Bounds));
+        }
         var x = (int)Math.Floor(bounds.Left);
         var y = (int)Math.Floor(bounds.Top);
         var width = (int)Math.Ceiling(bounds.Right) - x;
@@ -161,7 +174,7 @@ internal sealed class CharacterLayer : IDisposable
         // Bound the Windows staging buffer independently of the decoded resource cache.
         if ((long)width * height > 8 * 1024 * 1024)
             throw new System.IO.InvalidDataException("Слишком большой кадр для текущего масштаба экрана.");
-        if (pose.Angle == 0 && bounds.X == x && bounds.Y == y &&
+        if (guide == null && pose.Angle == 0 && bounds.X == x && bounds.Y == y &&
             bounds.Width == pixels.PixelWidth && bounds.Height == pixels.PixelHeight)
         {
             PublishPixels(pixels, new Point(x, y));
@@ -187,6 +200,7 @@ internal sealed class CharacterLayer : IDisposable
             context.DrawImage(pixels, new System.Windows.Rect(source.X - x, source.Y - y, source.Width, source.Height));
             if (pose.Angle != 0)
                 context.Pop();
+            guide?.Draw(context, x, y);
         }
         raster.Render(drawing);
         PublishPixels(raster, new Point(x, y));
@@ -325,11 +339,12 @@ internal sealed class CharacterLayer : IDisposable
 
     private void PressMouse()
     {
-        if (physics is null || gesture is null || drawnPose is null || !GetCursorPos(out var input))
+        if (physics is null || gesture is null || drawnPose is not { } shown || !GetCursorPos(out var input))
             return;
         if (!displayPulse.IsEnabled)
             physics.ResetClock(time.Elapsed.TotalSeconds);
-        if (!gesture.Press(ToWorld(input)))
+        var offset = new Dip(input.X - shown.Target.X, input.Y - shown.Target.Y) / screenScale;
+        if (!gesture.Press(ToWorld(input), offset.Rotate(-shown.Angle)))
             return;
         SetCapture(Handle);
         displayPulse.Start();

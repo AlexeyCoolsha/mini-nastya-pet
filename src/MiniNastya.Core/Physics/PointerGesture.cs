@@ -12,13 +12,14 @@ public sealed class PointerGesture(PhysicsEngine physics)
     public bool IsPressed => pressed;
     public bool IsDragging => dragging;
 
-    public bool Press(Dip position)
+    public bool Press(Dip position, Dip? visibleLocal = null)
     {
         if (pressed || !position.IsPosition)
             return false;
         down = position;
         var pose = physics.SamplePose();
-        local = (position - pose.Center).Rotate(-pose.Angle);
+        local = visibleLocal ?? (position - pose.Center).Rotate(-pose.Angle);
+        if (!local.IsPosition) return false;
         return pressed = true;
     }
 
