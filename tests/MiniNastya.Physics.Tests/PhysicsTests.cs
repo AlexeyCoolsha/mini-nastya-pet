@@ -762,6 +762,47 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(-1, false)]
+    [InlineData(1, true)]
+    [InlineData(-1, true)]
+    [InlineData(1, true, 1)]
+    [InlineData(-1, true, 1)]
+    [InlineData(1, true, 2)]
+    [InlineData(-1, true, 2)]
+    [InlineData(1, true, 3)]
+    [InlineData(-1, true, 3)]
+    [InlineData(1, false, 0, 1600)]
+    [InlineData(-1, false, 0, 1600)]
+    public void WideSweepAndOrbitBrakeWithoutAnotherTurn(int sign, bool orbit, int quarter = 0, int distance = 900)
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        HaltUnderPointer(scene);
+        var engine = scene.Engine;
+        var end = new Dip(distance * sign, 0);
+        var from = distance > 900 ? end * -0.5 : default;
+        if (from != default) scene.Run(3, _ => from);
+        double initial = 0, excursion = 0, arrival = double.PositiveInfinity;
+        for (int i = -120; i <= 120; i++)
+        {
+            var t = i / 120.0;
+            var now = scene.Time + 1 + t;
+            var point = orbit ? new Dip(140, 0).Rotate(quarter * Math.PI / 2 + Math.Min(0, t) * 15 * sign)
+                : from + end * Math.Clamp(1 + t / 0.1, 0, 1);
+            engine.SamplePointer(now, point);
+            engine.AdvanceTo(now, Open);
+            if (i == 0) initial = engine.Current.Angle;
+            if (i < 0) continue;
+            excursion = Math.Max(excursion, Math.Abs(engine.Current.Angle - initial));
+            if (engine.Current.ClothLength >= 100) arrival = double.PositiveInfinity;
+            else arrival = Math.Min(arrival, t);
+        }
+        output.WriteLine($"brake orbit={orbit} sign={sign} quarter={quarter} distance={distance} arrival={arrival:F3} maxAngle={excursion:F2}");
+        Assert.True(arrival <= (distance > 900 ? 0.30 : 0.16));
+        Assert.True(excursion < Math.Tau);
+    }
+
     private static void Orbit(Scene scene, int sign, double seconds, Dip? origin = null)
     {
         var start = scene.Time;

@@ -467,7 +467,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         SliderFor("Трение контакта", 0, 1, s => s.Friction, (s, v) => s with { Friction = v });
         SliderFor("Отскок", 0, 0.6, s => s.Restitution, (s, v) => s with { Restitution = v });
         SliderFor("Локальная глубина", 15, 50, s => s.LocalDrop, (s, v) => s with { LocalDrop = v });
-        SliderFor("Предел линейной скорости", 500, 3000, s => s.LinearSpeedLimit, (s, v) => s with { LinearSpeedLimit = v });
+        SliderFor("Предел линейной скорости", 500, 6000, s => s.LinearSpeedLimit, (s, v) => s with { LinearSpeedLimit = v });
         SliderFor("Предел угловой скорости", 8, 40, s => s.AngularSpeedLimit, (s, v) => s with { AngularSpeedLimit = v });
         SliderFor("Частота физики, Гц", 30, 120, s => 1 / s.TimeStep, (s, v) => s with { TimeStep = 1 / v });
         SliderFor("Порог перетаскивания", 2, 16, s => s.DragThreshold, (s, v) => s with { DragThreshold = v });

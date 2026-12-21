@@ -61,6 +61,8 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         var speed = ((target ?? cursor) - cursor) / dt;
         CursorLimit = !settings.ElasticGrip && speed.Length > 6300;
         if (CursorLimit) speed = speed.Limited(6300);
+        var braking = target.HasValue && settings.ElasticGrip
+            ? Math.Clamp(1 - speed.Length / 160, 0, 1) : 0;
         var h = dt / settings.SubSteps;
         for (int i = 0; i < settings.SubSteps; i++)
         {
@@ -70,6 +72,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             {
                 // Interpolate the hand across substeps without feeding its velocity into the spring.
                 Pull(cursor, settings.ElasticGrip ? default : speed, h);
+                if (braking > 0) BrakeOrbit(cursor, braking, h);
                 cursor += speed * h;
                 GripTarget = cursor;
             }
@@ -138,6 +141,19 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         Impulse(arm, GripForce * h);
     }
 
+    // Dissipate excess angular momentum around a stopped hand. Keep slow swings
+    // and motion toward a distant hand free of the added tangential drag.
+    private void BrakeOrbit(Dip hand, double amount, double h)
+    {
+        var radius = center - hand;
+        var tangent = radius.Perpendicular() / Math.Max(1, radius.Length);
+        var sideways = Dip.Dot(velocity, tangent);
+        var fast = Math.Clamp((Math.Abs(sideways) - 300) / 400, 0, 1);
+        velocity -= tangent * (sideways * (1 - Math.Exp(-amount * fast * 32 * h)));
+        var spin = Math.Clamp((Math.Abs(omega) - 4) / 5, 0, 1);
+        omega *= Math.Exp(-amount * spin * 32 * h);
+    }
+
     private void Impulse(Dip arm, Dip impulse)
     {
         velocity += impulse / settings.Mass;
@@ -146,7 +162,17 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
 
     private void LimitSpeed()
     {
-        velocity = velocity.Limited(settings.LinearSpeedLimit);
+        var limit = settings.LinearSpeedLimit;
+        if (settings.ElasticGrip && GripTarget is { } hand)
+        {
+            // Reserve the extra speed for stretched tethers. Use the remaining
+            // stopping distance to ease back to the normal orbit speed.
+            var distance = (hand - center - GripLocal.Rotate(angle)).Length;
+            var extra = Math.Max(0, distance - settings.MaxLength);
+            var approach = Math.Sqrt(2500 * 2500 + 2 * settings.MaxDragForce / settings.Mass * extra);
+            limit = Math.Min(limit, approach);
+        }
+        velocity = velocity.Limited(limit);
         AngularLimit |= Math.Abs(omega) > settings.AngularSpeedLimit;
         omega = Math.Clamp(omega, -settings.AngularSpeedLimit, settings.AngularSpeedLimit);
     }

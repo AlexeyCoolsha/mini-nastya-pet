@@ -13,6 +13,7 @@ public sealed record PhysicsSettings
         DragDamping = 0.6,
         Inertia = 3000,
         AngularDamping = 3.8,
+        LinearSpeedLimit = 5200,
         MaxDragForce = 65000,
         RestLength = 48,
         StretchLimit = 100,
@@ -66,7 +67,7 @@ public sealed record PhysicsSettings
         Range(Friction, 0, 1, nameof(Friction));
         Range(Restitution, 0, 0.6, nameof(Restitution));
         Range(LocalDrop, 15, 50, nameof(LocalDrop));
-        Range(LinearSpeedLimit, 500, 3000, nameof(LinearSpeedLimit));
+        Range(LinearSpeedLimit, 500, 6000, nameof(LinearSpeedLimit));
         Range(AngularSpeedLimit, 8, 40, nameof(AngularSpeedLimit));
         Range(TimeStep, 1.0 / 120, 1.0 / 30, nameof(TimeStep));
         Range(SubSteps, 2, 8, nameof(SubSteps));
