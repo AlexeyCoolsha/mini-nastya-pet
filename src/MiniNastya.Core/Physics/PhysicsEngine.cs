@@ -227,8 +227,15 @@ public sealed class PhysicsEngine : IDisposable
             : Interpolation;
         var p = Previous.Center + (Current.Center - Previous.Center) * alpha;
         var a = Previous.Angle + (Current.Angle - Previous.Angle) * alpha;
-        if (grab.HasValue)
-            p = LimitGrip(p, a, latest.Position);
+        if (grab.HasValue || Current.Phase == BodyPhase.Airborne)
+        {
+            // Keep the same presentation clock through release. Never feed prediction into Box2D.
+            var residual = alpha * Settings.TimeStep;
+            a = Current.Angle + Current.AngularVelocity * residual;
+            p = Geometry.InsideBounds(world.Bounds, Current.Center + Current.Velocity * residual, a);
+            if (grab.HasValue)
+                p = LimitGrip(p, a, latest.Position);
+        }
         return new(p, a, grab.HasValue ? latest.Position : null, p + Geometry.Collar.Rotate(a),
             Geometry.Extreme(p, a, Down));
     }
@@ -257,7 +264,7 @@ public sealed class PhysicsEngine : IDisposable
             grab = ReadPointer();
             var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
             var destination = grab.Value + takeupOffset * (1 - blend) + Down * (Settings.RestLength * blend);
-            filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / 0.032));
+            filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / Settings.PointerSmoothing));
             target = filteredTarget;
         }
 
@@ -286,7 +293,9 @@ public sealed class PhysicsEngine : IDisposable
             {
                 scene.MoveInsideBounds(corrected);
                 body = scene.Read();
-                filteredTarget = body.Center + Geometry.Collar.Rotate(body.Angle);
+                // Constrain the spring only along blocked axes. Preserve tangential motion.
+                var arm = Geometry.Collar.Rotate(body.Angle);
+                filteredTarget = Geometry.InsideBounds(world.Bounds, filteredTarget - arm, body.Angle) + arm;
             }
         }
         acceleration = (body.Velocity - before.Velocity) / dt;

@@ -3,7 +3,7 @@ using Xunit;
 
 namespace MiniNastya.Physics.Tests;
 
-public sealed class PhysicsTests
+public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static readonly WorldSnapshot Open = new(new Arena(-1100, -900, 1100, 900));
     private const double Dt = PhysicsEngine.StepSeconds;
@@ -409,10 +409,65 @@ public sealed class PhysicsTests
         Assert.Equal(midair.Velocity, scene.Engine.Current.Velocity);
     }
 
-    [Fact]
-    public void WallImpactDuringDragKeepsGripUntilRelease()
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(120)]
+    [InlineData(144)]
+    [InlineData(240)]
+    public void FastDragTracksPointerWithInertia(int hz)
     {
-        using var scene = new Scene(new WorldSnapshot(new Arena(-420, -550, 420, 400)));
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        HaltUnderPointer(scene);
+        double peak = 0, sum = 0, swing = 0;
+        var count = 0;
+        for (int i = 1; i <= hz; i++)
+        {
+            var t = (double)i / hz;
+            var point = new Dip(260 * Math.Sin(2 * Math.PI * t), 70 * Math.Sin(4 * Math.PI * t));
+            scene.Engine.SamplePointer(scene.Time + t, point);
+            scene.Engine.AdvanceTo(scene.Time + t, Open);
+            var view = scene.Engine.SamplePose();
+            Assert.Equal(point, view.Grab);
+            var lag = Math.Abs(view.Collar.X - point.X);
+            peak = Math.Max(peak, lag);
+            sum += lag;
+            swing = Math.Max(swing, Math.Abs(view.Angle));
+            count++;
+        }
+        output.WriteLine($"hz={hz} mean={sum / count:F2} peak={peak:F2} swing={swing:F2}");
+        Assert.InRange(sum / count, 0, 30);
+        Assert.InRange(peak, 0, 55);
+        Assert.True(swing > 0.3);
+    }
+
+    [Fact]
+    public void HeldPoseAdvancesBetweenTicksAndDoesNotRewindOnThrow()
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        HaltUnderPointer(scene);
+        var start = scene.Time;
+        scene.Run(0.3, t => new Dip((t - start) * 650, 0));
+        var engine = scene.Engine;
+        var step = engine.Settings.TimeStep;
+        var first = engine.SamplePose(scene.Time);
+        var middle = engine.SamplePose(scene.Time + step * 0.5);
+        Assert.True(middle.Center.X > first.Center.X);
+        Assert.True(engine.Release());
+        var released = engine.SamplePose(scene.Time + step * 0.5);
+        Assert.Equal(middle.Center, released.Center);
+        Assert.Equal(middle.Angle, released.Angle);
+        Assert.Null(released.Grab);
+        Assert.True(engine.Current.Velocity.X > 0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WallImpactDuringDragKeepsGripUntilRelease(bool interactive)
+    {
+        using var scene = new Scene(new WorldSnapshot(new Arena(-420, -550, 420, 400)),
+            interactive ? PhysicsSettings.Interactive : new PhysicsSettings());
         HaltUnderPointer(scene);
         var start = scene.Time;
         scene.Run(0.7, t => new Dip(Math.Min(420, (t - start) * 1450), -40),

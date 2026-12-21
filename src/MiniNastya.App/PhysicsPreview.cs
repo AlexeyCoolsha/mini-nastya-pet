@@ -29,7 +29,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
     private readonly CheckBox overlay = new() { Content = "Диагностика", IsChecked = true };
     private readonly List<Action<PhysicsSettings>> syncSliders = [];
     private readonly BodyGeometry geometry;
-    private PhysicsSettings settings = new();
+    private PhysicsSettings settings = PhysicsSettings.Interactive;
     private WorldSnapshot world = new(new Arena(0, 0, 560, 480));
     private PhysicsEngine physics;
     private PointerGesture gesture;
@@ -438,7 +438,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
 
     private void ResetParameters()
     {
-        ApplySettings(new());
+        ApplySettings(PhysicsSettings.Interactive);
         syncing = true;
         foreach (var sync in syncSliders)
             sync(settings);

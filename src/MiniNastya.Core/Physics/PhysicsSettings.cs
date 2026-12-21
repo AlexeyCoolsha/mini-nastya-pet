@@ -6,6 +6,18 @@ public sealed record PhysicsSettings
 {
     public const double DefaultStep = 1.0 / 60;
 
+    public static PhysicsSettings Interactive { get; } = new()
+    {
+        TimeStep = 1.0 / 120,
+        DragFrequency = 6,
+        DragDamping = 0.85,
+        AngularDamping = 2.6,
+        MaxDragForce = 32000,
+        StretchLimit = 48,
+        PointerSmoothing = 0.019
+    };
+
+    public double PointerSmoothing { get; init; } = 0.032;
     public double Mass { get; init; } = 1;
     public double Inertia { get; init; } = 1250;
     public double Gravity { get; init; } = 1350;
@@ -36,6 +48,7 @@ public sealed record PhysicsSettings
 
     public void Validate()
     {
+        Range(PointerSmoothing, 0.001, 0.1, nameof(PointerSmoothing));
         Range(Mass, 0.4, 4, nameof(Mass));
         Range(Inertia, 450, 4500, nameof(Inertia));
         Range(Gravity, 200, 2400, nameof(Gravity));

@@ -25,6 +25,8 @@ internal sealed class CharacterLayer : IDisposable
     private readonly PhysicsAnimation animation;
 
     private LayerBitmap? bitmap;
+    private RenderTargetBitmap? raster;
+    private readonly DrawingVisual drawing = new();
     private Rect workArea;
     private uint desiredDpi;
     private Point origin;
@@ -117,6 +119,7 @@ internal sealed class CharacterLayer : IDisposable
         presentation.Dispose();
         bitmap?.Dispose();
         bitmap = null;
+        raster = null;
         drawnPose = null;
         if (!visible)
             return;
@@ -164,7 +167,18 @@ internal sealed class CharacterLayer : IDisposable
             PublishPixels(pixels, new Point(x, y));
             return;
         }
-        var drawing = new DrawingVisual();
+        // Retain a single staging surface during rotation. Transparent padding stays outside
+        // the hit mask. Shrink again when rendering a substantially smaller character.
+        if (raster is null || raster.PixelWidth < width || raster.PixelHeight < height ||
+            (long)raster.PixelWidth * raster.PixelHeight > 8L * width * height)
+        {
+            var side = Math.Max(width, height);
+            if ((long)side * side <= 8 * 1024 * 1024)
+                width = height = side;
+            raster = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        }
+        else
+            raster.Clear();
         using (var context = drawing.RenderOpen())
         {
             var source = pose.UnrotatedBounds;
@@ -174,7 +188,6 @@ internal sealed class CharacterLayer : IDisposable
             if (pose.Angle != 0)
                 context.Pop();
         }
-        var raster = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         raster.Render(drawing);
         PublishPixels(raster, new Point(x, y));
     }
@@ -251,7 +264,7 @@ internal sealed class CharacterLayer : IDisposable
         var arena = world!.Bounds;
         var x = footScreenX is { } fx ? (fx - origin.X) / screenScale :
             arena.Right - 16 - (frame.Image.Region.Width - frame.Anchor("CenterOfMass").X) / pack.PixelsPerDip;
-        physics = new PhysicsEngine(new Dip(x, arena.Bottom - geometry.Foot.Y), world, geometry: geometry);
+        physics = new PhysicsEngine(new Dip(x, arena.Bottom - geometry.Foot.Y), world, PhysicsSettings.Interactive, geometry);
         physics.ResetClock(time.Elapsed.TotalSeconds);
         gesture = new PointerGesture(physics);
     }

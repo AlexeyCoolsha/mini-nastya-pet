@@ -348,8 +348,9 @@ internal sealed class Box2DScene : IDisposable
     private void LimitSpeed()
     {
         var v = FromVector(b2Body_GetLinearVelocity(character));
+        // Leave headroom for rounding both float components back into DIP.
         if (v.Length > settings.LinearSpeedLimit)
-            b2Body_SetLinearVelocity(character, Vector(v.Limited(settings.LinearSpeedLimit)));
+            b2Body_SetLinearVelocity(character, Vector(v.Limited(settings.LinearSpeedLimit * 0.9999998)));
         var omega = b2Body_GetAngularVelocity(character);
         AngularLimit = Math.Abs(omega) > settings.AngularSpeedLimit;
         if (AngularLimit)
