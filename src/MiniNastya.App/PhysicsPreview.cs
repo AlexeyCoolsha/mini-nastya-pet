@@ -657,7 +657,7 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
 
         if (TetherEnd is { } grab)
         {
-            new GripGuide(PointAt(grab), PointAt(target ?? grab), PointAt(pose.Collar),
+            new GripGuide(PointAt(grab), PointAt(pose.Center), PointAt(pose.Collar),
                 PointAt(pose.Center + geometry.Collar.Rotate(pose.Angle))).Draw(drawing);
         }
         else

@@ -10,11 +10,12 @@ public sealed record PhysicsSettings
     {
         TimeStep = 1.0 / 120,
         DragFrequency = 9,
-        DragDamping = 1.15,
+        DragDamping = 0.55,
         Inertia = 3000,
         AngularDamping = 3.8,
         MaxDragForce = 65000,
-        StretchLimit = 48,
+        RestLength = 0,
+        StretchLimit = 100,
         ElasticGrip = true,
         PointerSmoothing = 0.016
     };
@@ -60,7 +61,7 @@ public sealed record PhysicsSettings
         Range(DragFrequency, 1.5, 12, nameof(DragFrequency));
         Range(DragDamping, 0.20, 1.50, nameof(DragDamping));
         Range(MaxDragForce, 2000, 65000, nameof(MaxDragForce));
-        Range(RestLength, 30, 75, nameof(RestLength));
+        Range(RestLength, 0, 75, nameof(RestLength));
         Range(StretchLimit, 30, 150, nameof(StretchLimit));
         Range(Friction, 0, 1, nameof(Friction));
         Range(Restitution, 0, 0.6, nameof(Restitution));

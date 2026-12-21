@@ -688,6 +688,36 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True((engine.Current.Collar.Position - cursor).Length < engine.Settings.MaxLength);
     }
 
+    [Fact]
+    public void SpringStretchesOvershootsAndSettlesAtCursor()
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        HaltUnderPointer(scene);
+        var engine = scene.Engine;
+        var start = engine.Current.Collar.Position;
+        Assert.InRange(start.Length, 0, 1);
+        var cursor = new Dip(0, -80);
+        var step = engine.Settings.TimeStep;
+        double overshoot = 0;
+        for (int i = 1; i <= 120; i++)
+        {
+            var now = scene.Time + i * step;
+            engine.SamplePointer(now, cursor);
+            engine.AdvanceTo(now, Open);
+            Assert.True((engine.JointTarget!.Value - cursor).Length < 1e-6);
+            if (i == 1)
+            {
+                Assert.InRange(start.Y - engine.Current.Collar.Position.Y, 0.01, 4);
+                Assert.True(engine.Current.ClothForce.Y < 0);
+            }
+            overshoot = Math.Max(overshoot, cursor.Y - engine.Current.Collar.Position.Y);
+        }
+        var error = (engine.Current.Collar.Position - cursor).Length;
+        output.WriteLine($"spring overshoot={overshoot:F2} settled={error:F2}");
+        Assert.InRange(overshoot, 1, 35);
+        Assert.InRange(error, 0, 1);
+    }
+
     private static void Orbit(Scene scene, int sign, double seconds, Dip? origin = null)
     {
         var start = scene.Time;

@@ -129,14 +129,14 @@ internal sealed class PhysicsAnimation(CharacterPack pack, AnimationPlayer playe
 }
 
 // Screen-space diagnostics shared by the desktop and Preview.
-internal readonly record struct GripGuide(Point Cursor, Point Target, Point Attachment, Point Collar)
+internal readonly record struct GripGuide(Point Cursor, Point Center, Point Attachment, Point Collar)
 {
     internal Rect Bounds
     {
         get
         {
             var bounds = new Rect(Cursor, Attachment);
-            bounds.Union(Target);
+            bounds.Union(Center);
             bounds.Union(Collar);
             bounds.Inflate(8, 8);
             return bounds;
@@ -149,7 +149,7 @@ internal readonly record struct GripGuide(Point Cursor, Point Target, Point Atta
         dc.DrawLine(Outline, Cursor - offset, Attachment - offset);
         dc.DrawLine(ThreadPen, Cursor - offset, Attachment - offset);
         dc.DrawEllipse(System.Windows.Media.Brushes.Cyan, Border, Cursor - offset, 4, 4);
-        dc.DrawEllipse(System.Windows.Media.Brushes.LimeGreen, Border, Target - offset, 4, 4);
+        dc.DrawEllipse(System.Windows.Media.Brushes.LimeGreen, Border, Center - offset, 4, 4);
         dc.DrawEllipse(System.Windows.Media.Brushes.Gold, Border, Attachment - offset, 3, 3);
         dc.DrawEllipse(null, CollarPen, Collar - offset, 6, 6);
     }

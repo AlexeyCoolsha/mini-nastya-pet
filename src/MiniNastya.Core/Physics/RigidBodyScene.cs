@@ -58,8 +58,8 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         AngularLimit = CursorLimit = false;
         var cursor = GripTarget ?? default;
         var speed = ((target ?? cursor) - cursor) / dt;
-        CursorLimit = speed.Length > 6300;
-        speed = speed.Limited(6300);
+        CursorLimit = !settings.ElasticGrip && speed.Length > 6300;
+        if (CursorLimit) speed = speed.Limited(6300);
         var h = dt / settings.SubSteps;
         for (int i = 0; i < settings.SubSteps; i++)
         {
@@ -67,7 +67,8 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             ground = null;
             if (target.HasValue)
             {
-                Pull(cursor, speed, h);
+                // Interpolate the hand across substeps without feeding its velocity into the spring.
+                Pull(cursor, settings.ElasticGrip ? default : speed, h);
                 cursor += speed * h;
                 GripTarget = cursor;
             }
@@ -101,14 +102,14 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
 
     // Solve the spring at the collar in radial and tangential directions.
     // The tangential impulse accelerates both the center and the rotation.
-    private void Pull(Dip cursor, Dip speed, double h)
+    private void Pull(Dip cursor, Dip dampingReference, double h)
     {
         var arm = GripLocal.Rotate(angle);
         var tangent = arm.Perpendicular();
         var frequency = Math.Tau * settings.DragFrequency;
         var stiffness = frequency * frequency;
         var damping = 2 * settings.DragDamping * frequency + h * stiffness;
-        var relative = speed - velocity - tangent * omega;
+        var relative = dampingReference - velocity - tangent * omega;
         var acceleration = ((cursor - center - arm) * stiffness + relative * damping) / (1 + h * damping);
         var inertia = settings.Inertia / settings.Mass + Dip.Dot(arm, arm);
         GripForce = ((acceleration - tangent * (Dip.Dot(tangent, acceleration) / inertia))

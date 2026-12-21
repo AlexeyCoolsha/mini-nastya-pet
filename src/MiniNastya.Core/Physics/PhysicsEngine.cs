@@ -268,14 +268,16 @@ public sealed class PhysicsEngine : IDisposable
             var transfer = Math.Clamp(heldSeconds / 0.22, 0, 1);
             transfer *= transfer * (3 - 2 * transfer);
             scene.GripLocal = Geometry.Collar + (pressedLocal - Geometry.Collar) * (1 - transfer);
-            var destination = grab.Value + takeupOffset * (1 - blend) + Down * (Settings.RestLength * blend);
-            filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / Settings.PointerSmoothing));
-            target = filteredTarget;
             if (Settings.ElasticGrip)
             {
-                // Limit the spring extension, never project the body onto the cursor.
-                var attachment = AttachmentAt(GripLocal).Position;
-                target = attachment + (filteredTarget - attachment).Limited(Settings.MaxLength);
+                // The hand is the spring endpoint. Only the body carries momentum.
+                target = grab.Value;
+            }
+            else
+            {
+                var destination = grab.Value + takeupOffset * (1 - blend) + Down * (Settings.RestLength * blend);
+                filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / Settings.PointerSmoothing));
+                target = filteredTarget;
             }
         }
 
