@@ -91,6 +91,7 @@ public sealed class WorldSnapshot
 // Rigid, body-local points in DIP relative to the center of mass. Y points down.
 public sealed record BodyGeometry
 {
+    public static BodyGeometry ShoulderRig { get; } = new() { Collar = new(0, -38.5) };
     public Dip Collar { get; init; } = new(0, -33.5);
     public Dip Head { get; init; } = new(0, -60.5);
     public Dip Foot { get; init; } = new(0, 64.5);

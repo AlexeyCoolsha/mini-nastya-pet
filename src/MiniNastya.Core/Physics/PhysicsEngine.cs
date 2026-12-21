@@ -41,7 +41,7 @@ public sealed class PhysicsEngine : IDisposable
         if (!start.IsPosition)
             throw new ArgumentOutOfRangeException(nameof(start));
         this.world = world;
-        Geometry = geometry ?? new();
+        Geometry = geometry ?? (settings?.ElasticGrip == true ? BodyGeometry.ShoulderRig : new());
         Geometry.Validate();
         Settings = settings ?? new();
         Settings.Validate();
@@ -267,6 +267,7 @@ public sealed class PhysicsEngine : IDisposable
             var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
             var transfer = Math.Clamp(heldSeconds / 0.22, 0, 1);
             transfer *= transfer * (3 - 2 * transfer);
+            scene.TetherLength = Settings.ElasticGrip ? Settings.RestLength * transfer : 0;
             scene.GripLocal = Geometry.Collar + (pressedLocal - Geometry.Collar) * (1 - transfer);
             if (Settings.ElasticGrip)
             {

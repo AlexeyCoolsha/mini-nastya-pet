@@ -14,7 +14,7 @@ public sealed record PhysicsSettings
         Inertia = 3000,
         AngularDamping = 3.8,
         MaxDragForce = 65000,
-        RestLength = 0,
+        RestLength = 48,
         StretchLimit = 100,
         ElasticGrip = true,
         PointerSmoothing = 0.016

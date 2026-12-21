@@ -57,7 +57,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         animationClock = new AnimationClock(player, Present);
         var frame = pack.IdleId is { } idle ? pack.Clips[idle].Frames[0] : null;
         scale = 1 / pack.PixelsPerDip;
-        geometry = frame is null ? new() : PhysicsAnimation.GeometryFor(frame, scale);
+        geometry = frame is null ? BodyGeometry.ShoulderRig : PhysicsAnimation.GeometryFor(frame, scale);
         canvas = new(geometry) { ClipToBounds = true };
         AutomationProperties.SetName(canvas, "Поле симуляции");
         presentation = new FramePresentation(cache, ShowResourceError);
@@ -657,8 +657,7 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
 
         if (TetherEnd is { } grab)
         {
-            new GripGuide(PointAt(grab), PointAt(pose.Center), PointAt(pose.Collar),
-                PointAt(pose.Center + geometry.Collar.Rotate(pose.Angle))).Draw(drawing);
+            new GripGuide(PointAt(grab), PointAt(pose.Center + geometry.Collar.Rotate(pose.Angle))).Draw(drawing);
         }
         else
             drawing.DrawEllipse(null, Support, PointAt(GripMark()), 6, 6);

@@ -114,8 +114,11 @@ internal sealed class PhysicsAnimation(CharacterPack pack, AnimationPlayer playe
             return point.Length <= 250 ? point : fallback;
         }
 
-        var defaults = new BodyGeometry();
-        var collar = Map("CollarAnchor", defaults.Collar);
+        var defaults = BodyGeometry.ShoulderRig;
+        // The idle collar anchor sits 10 source pixels below the shoulder line.
+        var collar = frame.Anchors.ContainsKey("CollarAnchor")
+            ? Map("CollarAnchor", defaults.Collar) - new Dip(0, 10 * scale)
+            : defaults.Collar;
         var foot = Map("FootAnchor", defaults.Foot);
         return defaults with
         {
@@ -129,15 +132,13 @@ internal sealed class PhysicsAnimation(CharacterPack pack, AnimationPlayer playe
 }
 
 // Screen-space diagnostics shared by the desktop and Preview.
-internal readonly record struct GripGuide(Point Cursor, Point Center, Point Attachment, Point Collar)
+internal readonly record struct GripGuide(Point Cursor, Point Attachment)
 {
     internal Rect Bounds
     {
         get
         {
             var bounds = new Rect(Cursor, Attachment);
-            bounds.Union(Center);
-            bounds.Union(Collar);
             bounds.Inflate(8, 8);
             return bounds;
         }
@@ -149,13 +150,10 @@ internal readonly record struct GripGuide(Point Cursor, Point Center, Point Atta
         dc.DrawLine(Outline, Cursor - offset, Attachment - offset);
         dc.DrawLine(ThreadPen, Cursor - offset, Attachment - offset);
         dc.DrawEllipse(System.Windows.Media.Brushes.Cyan, Border, Cursor - offset, 4, 4);
-        dc.DrawEllipse(System.Windows.Media.Brushes.LimeGreen, Border, Center - offset, 4, 4);
         dc.DrawEllipse(System.Windows.Media.Brushes.Gold, Border, Attachment - offset, 3, 3);
-        dc.DrawEllipse(null, CollarPen, Collar - offset, 6, 6);
     }
 
     private static readonly System.Windows.Media.Pen Outline = new(System.Windows.Media.Brushes.Black, 3);
     private static readonly System.Windows.Media.Pen ThreadPen = new(System.Windows.Media.Brushes.Gold, 1.5);
     private static readonly System.Windows.Media.Pen Border = new(System.Windows.Media.Brushes.Black, 1);
-    private static readonly System.Windows.Media.Pen CollarPen = new(System.Windows.Media.Brushes.DeepPink, 2);
 }

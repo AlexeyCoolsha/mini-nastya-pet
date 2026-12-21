@@ -689,13 +689,15 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     [Fact]
-    public void SpringStretchesOvershootsAndSettlesAtCursor()
+    public void SpringStretchesOvershootsAndSettlesBelowCursor()
     {
         using var scene = new Scene(settings: PhysicsSettings.Interactive);
         HaltUnderPointer(scene);
         var engine = scene.Engine;
         var start = engine.Current.Collar.Position;
-        Assert.InRange(start.Length, 0, 1);
+        var span = new Dip(0, engine.Settings.RestLength);
+        Assert.InRange((start - span).Length, 0, 1);
+        Assert.InRange(engine.Current.Center.Y + engine.Geometry.Head.Y - engine.Geometry.Radius, 8, 14);
         var cursor = new Dip(0, -80);
         var step = engine.Settings.TimeStep;
         double overshoot = 0;
@@ -710,9 +712,9 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
                 Assert.InRange(start.Y - engine.Current.Collar.Position.Y, 0.01, 4);
                 Assert.True(engine.Current.ClothForce.Y < 0);
             }
-            overshoot = Math.Max(overshoot, cursor.Y - engine.Current.Collar.Position.Y);
+            overshoot = Math.Max(overshoot, cursor.Y + span.Y - engine.Current.Collar.Position.Y);
         }
-        var error = (engine.Current.Collar.Position - cursor).Length;
+        var error = (engine.Current.Collar.Position - cursor - span).Length;
         output.WriteLine($"spring overshoot={overshoot:F2} settled={error:F2}");
         Assert.InRange(overshoot, 1, 35);
         Assert.InRange(error, 0, 1);

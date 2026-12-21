@@ -23,6 +23,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         LimitSpeed();
     }
 
+    internal double TetherLength { get; set; }
     internal Dip GripLocal { get; set; }
     internal void BeginGrip(Dip point, Dip local)
     {
@@ -110,7 +111,9 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         var stiffness = frequency * frequency;
         var damping = 2 * settings.DragDamping * frequency + h * stiffness;
         var relative = dampingReference - velocity - tangent * omega;
-        var acceleration = ((cursor - center - arm) * stiffness + relative * damping) / (1 + h * damping);
+        // The vertical rest span unfolds while the grip slides to the shoulders.
+        var stretch = cursor + Down * TetherLength - center - arm;
+        var acceleration = (stretch * stiffness + relative * damping) / (1 + h * damping);
         var inertia = settings.Inertia / settings.Mass + Dip.Dot(arm, arm);
         GripForce = ((acceleration - tangent * (Dip.Dot(tangent, acceleration) / inertia))
             * settings.Mass).Limited(settings.MaxDragForce);
