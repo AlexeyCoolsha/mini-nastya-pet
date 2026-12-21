@@ -3,27 +3,20 @@ namespace MiniNastya.Core.Physics;
 public enum GestureResult { None, Click, GrabStarted, Released, Cancelled }
 
 // Input adapters own hit testing, capture and the coordinate frame. This gate owns gesture classification.
-public sealed class PointerGesture(PhysicsEngine physics, bool deduplicate = false)
+public sealed class PointerGesture(PhysicsEngine physics)
 {
     private Dip down;
-    private Dip last;
     private bool pressed;
     private bool dragging;
 
     public bool IsPressed => pressed;
     public bool IsDragging => dragging;
 
-    public bool Press(Dip position, Dip? localHit = null)
+    public bool Press(Dip position)
     {
         if (pressed || !position.IsPosition)
             return false;
-        if (physics.UsesPin)
-        {
-            if (!physics.BeginGrab(position, localHit))
-                return false;
-            dragging = true;
-        }
-        down = last = position;
+        down = position;
         return pressed = true;
     }
 
@@ -31,9 +24,6 @@ public sealed class PointerGesture(PhysicsEngine physics, bool deduplicate = fal
     {
         if (!pressed)
             return GestureResult.None;
-        if (deduplicate && position == last)
-            return GestureResult.None;
-        last = position;
         if (!dragging && position.IsPosition && (position - down).Length < physics.Settings.DragThreshold)
             return GestureResult.None;
         if (!dragging)

@@ -1,7 +1,6 @@
 namespace MiniNastya.Core.Physics;
 
 public enum DropMode { Local, World }
-public enum GripModel { Motor, Revolute }
 
 public sealed record PhysicsSettings
 {
@@ -33,8 +32,6 @@ public sealed record PhysicsSettings
     public double RestAt { get; init; } = 0.80;
     public double ReactionHysteresis { get; init; } = 0.035;
     public DropMode DropMode { get; init; } = DropMode.World;
-    public double GripTransferSeconds { get; init; } = 0.22;
-    public double ThrowGain { get; init; } = 1.15;
     public double MaxLength => RestLength + StretchLimit;
 
     public void Validate()
@@ -66,8 +63,6 @@ public sealed record PhysicsSettings
         Range(RestAt, DizzyAt + ReactionHysteresis, 1, nameof(RestAt));
         if (!Enum.IsDefined(DropMode))
             throw new ArgumentOutOfRangeException(nameof(DropMode));
-        Range(GripTransferSeconds, 0.15, 0.30, nameof(GripTransferSeconds));
-        Range(ThrowGain, 1, 1.30, nameof(ThrowGain));
     }
 
     private static void Range(double value, double min, double max, string name)

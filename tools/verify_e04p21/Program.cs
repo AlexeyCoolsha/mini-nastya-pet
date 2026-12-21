@@ -6,18 +6,13 @@ using System.Windows.Media.Imaging;
 using MiniNastya.App;
 using MiniNastya.Core.Physics;
 
-internal static partial class Program
+internal static class Program
 {
     private const int InputHz = 120;
 
     [STAThread]
     private static void Main(string[] args)
     {
-        if (args is ["--compare", var packPath, var baselinePath, var outputPath])
-        {
-            Compare(packPath, baselinePath, outputPath);
-            return;
-        }
         Directory.CreateDirectory(args[1]);
         using var preview = new PhysicsPreview(CharacterPack.Load(args[0]), new FrameCache());
         var viewport = new Size(1400, 900);

@@ -23,7 +23,6 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly TextBlock metrics = new() { TextWrapping = TextWrapping.Wrap, FontFamily = new("Consolas") };
     private readonly TextBlock note = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock inputHelp = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel parameters = new();
     private readonly CheckBox platforms = new() { Content = "Тестовые опоры" };
     private readonly CheckBox localDrop = new() { Content = "Локальная опора при отпускании" };
@@ -69,8 +68,11 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
 
         (physics, gesture) = CreateBody();
         var header = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-        UpdateInputHelp();
-        header.Children.Add(inputHelp);
+        header.Children.Add(new TextBlock
+        {
+            Text = "Зажмите воротник или бирюзовую метку над головой. Приподнимите тело, затем ведите курсор по кругу.",
+            TextWrapping = TextWrapping.Wrap
+        });
         header.Children.Add(note);
         header.Children.Add(new TextBlock
         {
@@ -258,7 +260,6 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         var time = at ?? now;
         var pose = physics.SamplePose(time);
         canvas.SetConstraints(overlay.IsChecked == true ? physics.JointTarget : null, physics.LastHit);
-        canvas.SetGrip(mode, physics.LocalGripAnchor);
         canvas.SetPose(pose, physics.Current, world, physics.LocalSurface, overlay.IsChecked == true);
         if (traceFrame && activeMetrics is { } observation)
         {
@@ -276,7 +277,6 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
     private void ShowMetrics()
     {
         var s = physics.Current;
-        var physicalAnchor = s.Center + physics.LocalGripAnchor.Rotate(s.Angle);
         metrics.Text = $"{s.Phase} / {s.Stage}\n" +
             $"Событие: {lastEvent}\n" +
             $"Рендер {renderRate,3:0} FPS   Физика {simulationRate,3:0} Гц\n" +
@@ -288,7 +288,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
             $"Скорость ({s.Velocity.X:0}, {s.Velocity.Y:0}) DIP/с\n" +
             $"Сон тела {(s.Sleeping ? "да" : "нет")}\n" +
             $"Опора {s.SupportId ?? "—"}  Удар {s.Contact?.ImpactSpeed ?? 0:0} DIP/с\n" +
-            $"Якорь → цель {TraceMetrics.Distance(physicalAnchor, physics.JointTarget):0.0} DIP\n" +
+            $"Якорь → цель {TraceMetrics.Distance(s.Collar.Position, physics.JointTarget):0.0} DIP\n" +
             $"Видимый воротник → курсор {TraceMetrics.Distance(canvas.VisibleCollar, canvas.DisplayedPointer):0.0} DIP";
     }
 
@@ -298,28 +298,19 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         if (!running)
             return;
         var time = now;
-        var hit = canvas.CanGrab(at, silhouette: mode != PreviewPhysicsMode.Original);
+        var hit = canvas.CanGrab(at);
         var captured = hit && canvas.CaptureMouse();
         if (recording is not null)
             Record(new(time, TraceInput.Down, at, hit, captured, true));
         ObserveHit(time, at, hit, captured);
         if (!captured)
             return;
-        if (!PressPointer(time, at))
+        if (!gesture.Press(at))
         {
             canvas.ReleaseMouseCapture();
             return;
         }
         args.Handled = true;
-    }
-
-    private bool PressPointer(double time, Dip at)
-    {
-        if (mode == PreviewPhysicsMode.Original)
-            return gesture.Press(at);
-        var local = canvas.ToLocal(at);
-        physics.AdvanceTo(time, world);
-        return gesture.Press(at, local);
     }
 
     private void Move(object sender, MouseEventArgs args)
@@ -413,10 +404,9 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
     {
         var w = world.Bounds;
         var start = new Dip(w.Width / 2, w.Bottom - geometry.Foot.Y);
-        var engine = new PhysicsEngine(start, world, settings, geometry, ModelFor(mode),
-            responsivePresentation: mode != PreviewPhysicsMode.Original);
+        var engine = new PhysicsEngine(start, world, settings, geometry);
         engine.ResetClock(zero ?? now);
-        return (engine, new PointerGesture(engine, deduplicate: mode != PreviewPhysicsMode.Original));
+        return (engine, new PointerGesture(engine));
     }
 
     private void ResetBody() => ResetBody(null);
@@ -446,15 +436,10 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
     private void ResetParameters()
     {
         ApplySettings(new());
-        ReflectSettings(settings);
-    }
-
-    private void ReflectSettings(PhysicsSettings displayed)
-    {
         syncing = true;
         foreach (var sync in syncSliders)
-            sync(displayed);
-        localDrop.IsChecked = displayed.DropMode == DropMode.Local;
+            sync(settings);
+        localDrop.IsChecked = false;
         syncing = false;
     }
 
@@ -487,8 +472,6 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         SliderFor("Восстановление", 0.025, 0.5, s => s.DizzinessRecovery, (s, v) => s with { DizzinessRecovery = v });
         SliderFor("Порог головокружения", 0.27, 0.54, s => s.LightDizzyAt, (s, v) => s with { LightDizzyAt = v });
         SliderFor("Порог сильной реакции", 0.64, 0.95, s => s.RestAt, (s, v) => s with { RestAt = v });
-        SliderFor("B · перенос якоря, с", 0.15, 0.30, s => s.GripTransferSeconds, (s, v) => s with { GripTransferSeconds = v });
-        SliderFor("B · усиление броска", 1, 1.30, s => s.ThrowGain, (s, v) => s with { ThrowGain = v });
     }
 
     private void SliderFor(string label, double min, double max, Func<PhysicsSettings, double> read,
@@ -558,8 +541,6 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
     private Dip? hitPoint;
     private Dip? target;
     private Contact? recentHit;
-    private PreviewPhysicsMode mode;
-    private Dip localPin;
     private bool fitArena;
 
     internal AnimationFrame? CurrentFrame => frame;
@@ -568,7 +549,7 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
 
     internal Dip? VisibleCollar => ArtAnchor("CollarAnchor");
     internal Dip? ArtGrab => ArtAnchor("GrabAnchor");
-    internal Dip? TetherEnd => mode == PreviewPhysicsMode.Revolute ? null : pose.Grab;
+    internal Dip? TetherEnd => pose.Grab;
 
     private Dip? ArtAnchor(string key) => frame is { } art && pixels is not null && art.Anchors.TryGetValue(key, out var anchor)
         ? ToDip(TransformFor(art).Map(anchor)) : null;
@@ -592,7 +573,6 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
     internal void SetHit(Dip? hit) { hitPoint = hit; InvalidateVisual(); }
     internal void SetFit(bool value) { fitArena = value; InvalidateVisual(); }
     internal void SetConstraints(Dip? joint, Contact? hit) => (target, recentHit) = (joint, hit);
-    internal void SetGrip(PreviewPhysicsMode variant, Dip localAnchor) => (mode, localPin) = (variant, localAnchor);
 
     internal void SetArt(AnimationFrame idle, double pixelsToDip, BitmapSource bitmap)
     {
@@ -605,12 +585,10 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         InvalidateVisual();
     }
 
-    internal bool CanGrab(Dip point, bool silhouette = false)
+    internal bool CanGrab(Dip point)
     {
-        if (silhouette && frame is { } image && pixels is { } bitmap)
-            return PhysicsAnimation.HitsSilhouette(TransformFor(image), PointAt(point), bitmap, 1);
         var mark = GripMark();
-        return (!silhouette && (point - mark).Length <= 19) || (frame is { } art
+        return (point - mark).Length <= 19 || (frame is { } art
             ? PhysicsAnimation.IsCollar(new PoseTransform(art, PointAt(pose.Center), scale, Support: "CenterOfMass",
                 Angle: pose.Angle), PointAt(point), geometry, 1)
             : (point - pose.Collar).Length <= 19);
@@ -668,7 +646,7 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
             drawing.DrawLine(Tether, PointAt(pose.Collar), PointAt(grab));
             Dot(drawing, grab, Brushes.Gold, 4);
         }
-        else if (mode == PreviewPhysicsMode.Original)
+        else
             drawing.DrawEllipse(null, Support, PointAt(GripMark()), 6, 6);
         if (!debug)
             return;
@@ -683,11 +661,6 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         }
         if (target is { } joint)
             Dot(drawing, joint, Brushes.LawnGreen, 3);
-        if (mode == PreviewPhysicsMode.Revolute && pose.Grab is { } pointer)
-        {
-            Dot(drawing, pointer, Brushes.Gold, 3);
-            Dot(drawing, pose.Center + localPin.Rotate(pose.Angle), Brushes.White, 3);
-        }
         if (VisibleCollar is { } visible)
             Dot(drawing, visible, Brushes.OrangeRed, 2);
         if (hitPoint is { } hit)

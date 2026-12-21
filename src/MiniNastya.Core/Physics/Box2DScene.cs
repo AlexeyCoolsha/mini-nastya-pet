@@ -23,7 +23,6 @@ internal sealed class Box2DScene : IDisposable
     private readonly B2BodyId cursor;
     private readonly B2ShapeId[] shapes;
     private readonly BodyGeometry geometry;
-    private readonly GripModel gripModel;
     private readonly Dip origin;
     private readonly Dictionary<B2ShapeId, Obstacle> obstacles = new();
     private readonly Dictionary<string, Obstacle> platforms = new(StringComparer.Ordinal);
@@ -36,11 +35,10 @@ internal sealed class Box2DScene : IDisposable
     private double angle;
     private double bottomBefore;
 
-    internal Box2DScene(Dip start, Arena bounds, BodyGeometry geometry, PhysicsSettings settings, GripModel gripModel)
+    internal Box2DScene(Dip start, Arena bounds, BodyGeometry geometry, PhysicsSettings settings)
     {
         this.geometry = geometry;
         this.settings = settings;
-        this.gripModel = gripModel;
         origin = new(bounds.Left, bounds.Top);
         var worldDef = b2DefaultWorldDef();
         worldDef.enableContinuous = true;
@@ -90,55 +88,28 @@ internal sealed class Box2DScene : IDisposable
             b2Shape_SetRestitution(shape, (float)next.Restitution);
         }
 
-        if (gripping && gripModel == GripModel.Motor)
+        if (gripping)
             ConfigureJoint();
         LimitSpeed();
     }
 
-    internal void BeginGrip(Dip point, Dip localAnchor)
+    internal void BeginGrip(Dip point)
     {
         b2Body_SetTransform(cursor, Position(point), Upright);
         b2Body_SetLinearVelocity(cursor, default);
-        joint = gripModel == GripModel.Revolute ? CreatePin(localAnchor) : CreateMotor(localAnchor);
-        gripping = true;
-        b2Body_SetAwake(character, true);
-    }
-
-    private B2JointId CreatePin(Dip localAnchor)
-    {
-        var def = b2DefaultRevoluteJointDef();
-        def.@base.bodyIdA = cursor;
-        def.@base.bodyIdB = character;
-        def.@base.localFrameA = new B2Transform(default, Upright);
-        def.@base.localFrameB = new B2Transform(Vector(localAnchor), Upright);
-        def.enableMotor = def.enableLimit = def.enableSpring = false;
-        return b2CreateRevoluteJoint(world, def);
-    }
-
-    private B2JointId CreateMotor(Dip localAnchor)
-    {
         var def = b2DefaultMotorJointDef();
         def.@base.bodyIdA = cursor;
         def.@base.bodyIdB = character;
         def.@base.localFrameA = new B2Transform(default, Upright);
-        def.@base.localFrameB = new B2Transform(Vector(localAnchor), Upright);
+        def.@base.localFrameB = new B2Transform(Vector(geometry.Collar), Upright);
         def.linearHertz = (float)settings.DragFrequency;
         def.linearDampingRatio = (float)settings.DragDamping;
         def.maxSpringForce = Metric(settings.MaxDragForce);
         def.maxVelocityForce = def.maxVelocityTorque = def.maxSpringTorque = 0;
-        return b2CreateMotorJoint(world, def);
+        joint = b2CreateMotorJoint(world, def);
+        gripping = true;
+        b2Body_SetAwake(character, true);
     }
-
-    internal void MoveLocalPin(Dip oldAnchor, Dip newAnchor)
-    {
-        var shift = (newAnchor - oldAnchor).Rotate(angle);
-        // Keep the existing joint error at the instant of changing coordinates. The cursor
-        // velocity for this step includes the inverse of this shift to reach the input target.
-        b2Body_SetTransform(cursor, b2Body_GetPosition(cursor) + Vector(shift), Upright);
-        b2Joint_SetLocalFrameB(joint, new B2Transform(Vector(newAnchor), Upright));
-    }
-
-    internal void ApplyThrowImpulse(Dip impulse) => b2Body_ApplyLinearImpulseToCenter(character, Vector(impulse), true);
 
     internal void EndGrip()
     {
@@ -169,9 +140,8 @@ internal sealed class Box2DScene : IDisposable
         if (target is { } held)
         {
             var delta = held - FromPosition(b2Body_GetPosition(cursor));
-            var maximum = gripModel == GripModel.Revolute ? settings.LinearSpeedLimit : 6300;
-            CursorLimit = (delta / dt).Length > maximum;
-            b2Body_SetLinearVelocity(cursor, Vector((delta / dt).Limited(maximum)));
+            CursorLimit = (delta / dt).Length > 6300;
+            b2Body_SetLinearVelocity(cursor, Vector((delta / dt).Limited(6300)));
         }
         if (recoveryAcceleration != 0)
             b2Body_ApplyTorque(character, (float)(settings.Inertia * recoveryAcceleration /

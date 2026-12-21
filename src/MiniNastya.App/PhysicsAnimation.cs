@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Media.Imaging;
 using MiniNastya.Core.Physics;
 
 namespace MiniNastya.App;
@@ -149,31 +148,5 @@ internal sealed class PhysicsAnimation(CharacterPack pack, AnimationPlayer playe
         var anchor = pose.Target + new Vector(geometry.Collar.X * cos - geometry.Collar.Y * sin,
             geometry.Collar.X * sin + geometry.Collar.Y * cos) * screenUnitsPerDip;
         return (position - anchor).Length <= 19 * screenUnitsPerDip;
-    }
-
-    internal static bool HitsSilhouette(PoseTransform pose, Point position, BitmapSource pixels, double unitsPerDip)
-    {
-        var local = pose.Unmap(position);
-        var tolerance = 2 * unitsPerDip / pose.Scale;
-        var left = (int)Math.Max(0, Math.Floor(local.X - tolerance));
-        var right = (int)Math.Min(pixels.PixelWidth, Math.Floor(local.X + tolerance) + 1);
-        var top = (int)Math.Max(0, Math.Floor(local.Y - tolerance));
-        var bottom = (int)Math.Min(pixels.PixelHeight, Math.Floor(local.Y + tolerance) + 1);
-        if (left >= right || top >= bottom)
-            return false;
-        var stride = (right - left) * 4;
-        var alpha = new byte[stride * (bottom - top)];
-        pixels.CopyPixels(new Int32Rect(left, top, right - left, bottom - top), alpha, stride, 0);
-        for (var y = top; y < bottom; y++)
-        for (var x = left; x < right; x++)
-        {
-            if (alpha[(y - top) * stride + (x - left) * 4 + 3] == 0)
-                continue;
-            var dx = Math.Max(0, Math.Max(x - local.X, local.X - x - 1));
-            var dy = Math.Max(0, Math.Max(y - local.Y, local.Y - y - 1));
-            if (dx * dx + dy * dy <= tolerance * tolerance)
-                return true;
-        }
-        return false;
     }
 }
