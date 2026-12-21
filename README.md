@@ -16,6 +16,8 @@ Mini Nastya — идея уютного настольного питомца д
 
 ## Запуск на Windows
 
+Сборка `dotnet build MiniNastya.sln -c Release -p:Platform=x64` автоматически обновляет приложение и зависимости в `artifacts\current\refresh`. Локальный ярлык `Mini Nastya.lnk` запускает персонажа, а `Mini Nastya - Physics.lnk` открывает физику с параметром `--physics`. Перед обновлением завершите запущенный экземпляр через меню в трее.
+
 Из корня проекта с .NET 10 SDK:
 
 ```powershell
