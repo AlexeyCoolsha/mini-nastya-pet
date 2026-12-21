@@ -20,8 +20,6 @@ public sealed class PhysicsEngine : IDisposable
     private Dip? grab;
     private Dip takeupOffset;
     private Dip filteredTarget;
-    private Dip pathVelocity;
-    private double pathTurn;
     private Dip acceleration;
     private double angularAcceleration;
     private double heldSeconds;
@@ -167,8 +165,6 @@ public sealed class PhysicsEngine : IDisposable
         heldSeconds = 0;
         takeupOffset = collar - at;
         filteredTarget = collar;
-        pathVelocity = default;
-        pathTurn = 0;
         scene.BeginGrip(collar);
         body = scene.Read();
         localSurface = null;
@@ -265,33 +261,14 @@ public sealed class PhysicsEngine : IDisposable
         if (grab.HasValue)
         {
             heldSeconds += dt;
-            var previousPoint = grab.Value;
             grab = ReadPointer();
-            // Resample the timestamped path on the simulation clock. Keep only the
-            // recent tangent and curvature, never replay a backlog after a stop.
-            var velocity = (grab.Value - previousPoint) / dt;
-            var bend = Math.Atan2(Dip.Cross(pathVelocity, velocity), Dip.Dot(pathVelocity, velocity));
-            var rate = Math.Min(pathVelocity.Length, velocity.Length) > 180 && Math.Abs(bend) < 1.2
-                ? bend / dt : 0;
-            pathTurn += (rate - pathTurn) * (1 - Math.Exp(-dt / 0.045));
-            pathVelocity = velocity;
             var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
-            if (Settings.TurnResponse > 0)
-            {
-                var slip = velocity.Limited(Settings.LinearSpeedLimit) - AttachmentAt(Geometry.Collar).Velocity;
-                scene.DriveCollar(slip * (blend * (1 - Math.Exp(-dt * Settings.TurnResponse))));
-            }
             var destination = grab.Value + takeupOffset * (1 - blend) + Down * (Settings.RestLength * blend);
             filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / Settings.PointerSmoothing));
             target = filteredTarget;
         }
 
         var recover = 0.0;
-        if (grab.HasValue && Settings.TurnResponse > 0)
-        {
-            var weight = Math.Clamp(pathVelocity.Length / 900, 0, 1);
-            recover = Math.Min(Settings.TurnResponse, 1 / dt) * (weight * Math.Clamp(pathTurn, -22, 22) - body.Omega);
-        }
         var groundedDrive = 0.0;
         if (supportId is not null && phase != BodyPhase.Held)
         {

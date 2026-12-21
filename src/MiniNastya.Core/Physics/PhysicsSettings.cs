@@ -9,17 +9,16 @@ public sealed record PhysicsSettings
     public static PhysicsSettings Interactive { get; } = new()
     {
         TimeStep = 1.0 / 120,
-        DragFrequency = 8,
+        DragFrequency = 9,
         DragDamping = 1.0,
-        AngularDamping = 2.6,
-        MaxDragForce = 32000,
+        Inertia = 3000,
+        AngularDamping = 4.5,
+        MaxDragForce = 45000,
         StretchLimit = 48,
-        TurnResponse = 55,
-        PointerSmoothing = 0.012
+        PointerSmoothing = 0.010
     };
 
     public double PointerSmoothing { get; init; } = 0.032;
-    public double TurnResponse { get; init; }
     public double Mass { get; init; } = 1;
     public double Inertia { get; init; } = 1250;
     public double Gravity { get; init; } = 1350;
@@ -55,9 +54,8 @@ public sealed record PhysicsSettings
         Range(Inertia, 450, 4500, nameof(Inertia));
         Range(Gravity, 200, 2400, nameof(Gravity));
         Range(LinearDamping, 0, 3, nameof(LinearDamping));
-        Range(TurnResponse, 0, 60, nameof(TurnResponse));
         Range(AngularDamping, 0.15, 5, nameof(AngularDamping));
-        Range(DragFrequency, 1.5, 8, nameof(DragFrequency));
+        Range(DragFrequency, 1.5, 12, nameof(DragFrequency));
         Range(DragDamping, 0.20, 1.50, nameof(DragDamping));
         Range(MaxDragForce, 2000, 45000, nameof(MaxDragForce));
         Range(RestLength, 30, 75, nameof(RestLength));

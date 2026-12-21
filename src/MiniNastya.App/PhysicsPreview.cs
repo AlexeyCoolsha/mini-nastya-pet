@@ -459,7 +459,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         SliderFor("Масса", 0.4, 4, s => s.Mass, (s, v) => s with { Mass = v });
         SliderFor("Гравитация", 200, 2400, s => s.Gravity, (s, v) => s with { Gravity = v });
         SliderFor("Момент инерции", 450, 4500, s => s.Inertia, (s, v) => s with { Inertia = v });
-        SliderFor("Частота пружины, Гц", 1.5, 8, s => s.DragFrequency, (s, v) => s with { DragFrequency = v });
+        SliderFor("Частота пружины, Гц", 1.5, 12, s => s.DragFrequency, (s, v) => s with { DragFrequency = v });
         SliderFor("Затухание пружины", 0.2, 1.5, s => s.DragDamping, (s, v) => s with { DragDamping = v });
         SliderFor("Предел силы захвата", 2000, 45000, s => s.MaxDragForce, (s, v) => s with { MaxDragForce = v });
         SliderFor("Линейное демпфирование", 0, 3, s => s.LinearDamping, (s, v) => s with { LinearDamping = v });

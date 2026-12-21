@@ -111,12 +111,6 @@ internal sealed class Box2DScene : IDisposable
         b2Body_SetAwake(character, true);
     }
 
-    internal void DriveCollar(Dip correction)
-    {
-        var velocity = FromVector(b2Body_GetLinearVelocity(character));
-        b2Body_SetLinearVelocity(character, Vector((velocity + correction).Limited(settings.LinearSpeedLimit)));
-    }
-
     internal void EndGrip()
     {
         if (!gripping)

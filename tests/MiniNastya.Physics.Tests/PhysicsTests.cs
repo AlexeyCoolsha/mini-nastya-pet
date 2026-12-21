@@ -608,6 +608,34 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(tail, 0, 8);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void HeldBodySwingsPastStationaryCollarAndSettles(int sign)
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        HaltUnderPointer(scene);
+        var start = scene.Time;
+        var stop = new Dip(sign * 100, 0);
+        scene.Run(0.25, t => stop * ((t - start) / 0.25));
+        var tilt = sign * scene.Engine.Current.Angle;
+        double rebound = 0, drift = 0;
+        scene.Run(1.5, _ => stop, state =>
+        {
+            rebound = Math.Max(rebound, -sign * state.Angle);
+            if (scene.Time > start + 0.35)
+                drift = Math.Max(drift, Math.Abs(scene.Engine.SamplePose().Collar.X - stop.X));
+        });
+        scene.Run(3, _ => stop);
+        var final = scene.Engine.Current;
+        output.WriteLine($"pendulum tilt={tilt:F3} rebound={rebound:F3} drift={drift:F2} final={final.Angle:F3}");
+        Assert.True(tilt > 0.3);
+        Assert.InRange(rebound, 0.1, tilt);
+        Assert.InRange(drift, 0, 5);
+        Assert.InRange(Math.Abs(final.Angle), 0, 0.05);
+        Assert.Equal(BodyPhase.Held, final.Phase);
+    }
+
     private static void Orbit(Scene scene, int sign, double seconds, Dip? origin = null)
     {
         var start = scene.Time;
