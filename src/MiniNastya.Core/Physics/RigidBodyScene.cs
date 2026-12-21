@@ -23,8 +23,10 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         LimitSpeed();
     }
 
-    internal void BeginGrip(Dip point)
+    internal Dip GripLocal { get; set; }
+    internal void BeginGrip(Dip point, Dip local)
     {
+        GripLocal = local;
         GripTarget = point;
         quietTime = 0;
     }
@@ -101,7 +103,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
     // The tangential impulse accelerates both the center and the rotation.
     private void Pull(Dip cursor, Dip speed, double h)
     {
-        var arm = geometry.Collar.Rotate(angle);
+        var arm = GripLocal.Rotate(angle);
         var tangent = arm.Perpendicular();
         var frequency = Math.Tau * settings.DragFrequency;
         var stiffness = frequency * frequency;

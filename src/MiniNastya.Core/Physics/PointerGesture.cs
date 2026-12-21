@@ -5,7 +5,7 @@ public enum GestureResult { None, Click, GrabStarted, Released, Cancelled }
 // Input adapters own hit testing, capture and the coordinate frame. This gate owns gesture classification.
 public sealed class PointerGesture(PhysicsEngine physics)
 {
-    private Dip down;
+    private Dip down, local;
     private bool pressed;
     private bool dragging;
 
@@ -17,6 +17,8 @@ public sealed class PointerGesture(PhysicsEngine physics)
         if (pressed || !position.IsPosition)
             return false;
         down = position;
+        var pose = physics.SamplePose();
+        local = (position - pose.Center).Rotate(-pose.Angle);
         return pressed = true;
     }
 
@@ -30,7 +32,7 @@ public sealed class PointerGesture(PhysicsEngine physics)
         {
             if (!position.IsPosition)
                 return GestureResult.None;
-            if (!physics.BeginGrab(down, hitTested: true))
+            if (!physics.BeginGrab(down, local))
                 return Cancel(CancelReason.Unreachable);
             physics.SamplePointer(time, position);
             dragging = true;

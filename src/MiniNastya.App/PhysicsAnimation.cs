@@ -126,27 +126,4 @@ internal sealed class PhysicsAnimation(CharacterPack pack, AnimationPlayer playe
             RightHand = Map("RightHandAnchor", defaults.RightHand)
         };
     }
-
-    internal static bool IsCollar(PoseTransform pose, Point position, BodyGeometry geometry, double screenUnitsPerDip)
-    {
-        var local = pose.Unmap(position);
-        if (pose.Frame.Hitbox.TryGetValue("collar", out var shape))
-        {
-            var inside = false;
-            for (var i = 0; i < shape.Length; i++)
-            {
-                var a = shape[i];
-                var b = shape[(i + 1) % shape.Length];
-                if ((a.Y > local.Y) != (b.Y > local.Y) && local.X < (b.X - a.X) * (local.Y - a.Y) / (b.Y - a.Y) + a.X)
-                    inside = !inside;
-            }
-            return inside;
-        }
-
-        // The base pack predates interaction art. Test a compact zone around its fixed v2 collar.
-        var (sin, cos) = Math.SinCos(pose.Angle);
-        var anchor = pose.Target + new Vector(geometry.Collar.X * cos - geometry.Collar.Y * sin,
-            geometry.Collar.X * sin + geometry.Collar.Y * cos) * screenUnitsPerDip;
-        return (position - anchor).Length <= 19 * screenUnitsPerDip;
-    }
 }

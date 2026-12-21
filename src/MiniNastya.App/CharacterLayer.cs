@@ -325,8 +325,7 @@ internal sealed class CharacterLayer : IDisposable
 
     private void PressMouse()
     {
-        if (physics is null || gesture is null || drawnPose is not { } pose || !GetCursorPos(out var input) ||
-            !PhysicsAnimation.IsCollar(pose, new System.Windows.Point(input.X, input.Y), physics.Geometry, screenScale))
+        if (physics is null || gesture is null || drawnPose is null || !GetCursorPos(out var input))
             return;
         if (!displayPulse.IsEnabled)
             physics.ResetClock(time.Elapsed.TotalSeconds);

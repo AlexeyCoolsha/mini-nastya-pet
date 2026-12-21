@@ -70,7 +70,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         var header = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         header.Children.Add(new TextBlock
         {
-            Text = "Зажмите воротник или бирюзовую метку над головой. Приподнимите тело, затем ведите курсор по кругу.",
+            Text = "Зажмите любую часть персонажа или бирюзовую метку над головой. Приподнимите тело, затем ведите курсор по кругу.",
             TextWrapping = TextWrapping.Wrap
         });
         header.Children.Add(note);
@@ -590,11 +590,21 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
 
     internal bool CanGrab(Dip point)
     {
-        var mark = GripMark();
-        return (point - mark).Length <= 19 || (frame is { } art
-            ? PhysicsAnimation.IsCollar(new PoseTransform(art, PointAt(pose.Center), scale, Support: "CenterOfMass",
-                Angle: pose.Angle), PointAt(point), geometry, 1)
-            : (point - pose.Collar).Length <= 19);
+        if ((point - GripMark()).Length <= 19) return true;
+        if (frame is { } art && pixels != null)
+        {
+            var local = TransformFor(art).Unmap(PointAt(point));
+            var x = (int)Math.Floor(local.X);
+            var y = (int)Math.Floor(local.Y);
+            if (x < 0 || y < 0 || x >= pixels.PixelWidth || y >= pixels.PixelHeight)
+                return false;
+            var pixel = new byte[4];
+            pixels.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+            return pixel[3] != 0;
+        }
+        var offset = (point - pose.Center).Rotate(-pose.Angle);
+        return (offset - geometry.Head).Length <= 15 ||
+            Math.Abs(offset.X) <= 14 && offset.Y is >= -42 and <= 64;
     }
 
     protected override void OnRender(DrawingContext drawing)

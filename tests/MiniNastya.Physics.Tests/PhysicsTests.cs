@@ -636,6 +636,34 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(BodyPhase.Held, final.Phase);
     }
 
+    [Theory]
+    [InlineData(0, 64)]
+    [InlineData(0, -60)]
+    [InlineData(15, 5)]
+    public void DragStartsAtPressedPointThenTransfersToCollar(double x, double y)
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        var engine = scene.Engine;
+        var gesture = new PointerGesture(engine);
+        var before = engine.SamplePose();
+        var local = new Dip(x, y);
+        var down = before.Center + local.Rotate(before.Angle);
+        Assert.True(gesture.Press(down));
+        var cursor = down + new Dip(10, -5);
+        Assert.Equal(GestureResult.GrabStarted, gesture.Move(0, cursor));
+        Assert.Equal(before.Center, engine.SamplePose().Center);
+        Assert.True((engine.SamplePose().Collar - down).Length < 0.001);
+        scene.Run(0.1, _ => cursor);
+        var pose = engine.SamplePose();
+        var offset = (pose.Collar - pose.Center).Rotate(-pose.Angle);
+        Assert.InRange((offset - local).Length / (engine.Geometry.Collar - local).Length, 0.25, 0.65);
+        scene.Run(0.2, _ => cursor);
+        pose = engine.SamplePose();
+        Assert.True((pose.Collar - engine.Current.Collar.Position).Length < 0.001);
+        Assert.Equal(cursor, pose.Grab);
+        Assert.Equal(GestureResult.Released, gesture.Release());
+    }
+
     private static void Orbit(Scene scene, int sign, double seconds, Dip? origin = null)
     {
         var start = scene.Time;

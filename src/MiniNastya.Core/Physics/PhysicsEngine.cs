@@ -18,7 +18,8 @@ public sealed class PhysicsEngine : IDisposable
     private string? supportId;
     private Surface? localSurface;
     private Dip? grab;
-    private Dip takeupOffset;
+    private Dip takeupOffset, pressedLocal;
+    private Dip GripLocal => grab.HasValue ? scene.GripLocal : Geometry.Collar;
     private Dip filteredTarget;
     private Dip acceleration;
     private double angularAcceleration;
@@ -134,7 +135,7 @@ public sealed class PhysicsEngine : IDisposable
             StepObserved?.Invoke(new(Steps, time, Current, scene.GripTarget,
                 grab is { } at ? at + Down * Settings.RestLength : null,
                 grab.HasValue ? latest.Position : null, grab.HasValue ? pointer.Time : null,
-                lastHit, scene.AngularLimit, scene.CursorLimit, Geometry.Collar,
+                lastHit, scene.AngularLimit, scene.CursorLimit, GripLocal,
                 grab.HasValue ? Math.Clamp(heldSeconds / 0.13, 0, 1) : null));
         }
         return count;
@@ -151,13 +152,13 @@ public sealed class PhysicsEngine : IDisposable
         Previous = Current;
     }
 
-    public bool BeginGrab(Dip at) => BeginGrab(at, false);
+    public bool BeginGrab(Dip at) => BeginGrab(at, null);
 
-    internal bool BeginGrab(Dip at, bool hitTested)
+    internal bool BeginGrab(Dip at, Dip? local)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        var collar = AttachmentAt(Geometry.Collar).Position;
-        if (grab.HasValue || !at.IsPosition || (!hitTested && (at - collar).Length > Settings.MaxLength))
+        var collar = AttachmentAt(local ?? Geometry.Collar).Position;
+        if (grab.HasValue || !at.IsPosition || (local == null && (at - collar).Length > Settings.MaxLength))
             return false;
         grab = at;
         pointer = latest = new(wallTime, at);
@@ -165,7 +166,8 @@ public sealed class PhysicsEngine : IDisposable
         heldSeconds = 0;
         takeupOffset = collar - at;
         filteredTarget = collar;
-        scene.BeginGrip(collar);
+        pressedLocal = local ?? Geometry.Collar;
+        scene.BeginGrip(collar, pressedLocal);
         body = scene.Read();
         localSurface = null;
         supportId = null;
@@ -236,7 +238,7 @@ public sealed class PhysicsEngine : IDisposable
             if (grab.HasValue)
                 p = LimitGrip(p, a, latest.Position);
         }
-        return new(p, a, grab.HasValue ? latest.Position : null, p + Geometry.Collar.Rotate(a),
+        return new(p, a, grab.HasValue ? latest.Position : null, p + GripLocal.Rotate(a),
             Geometry.Extreme(p, a, Down));
     }
 
@@ -244,7 +246,7 @@ public sealed class PhysicsEngine : IDisposable
     // At an unreachable corner the pointer stays exact and the wall takes priority.
     private Dip LimitGrip(Dip center, double angle, Dip anchor)
     {
-        var target = anchor - Geometry.Collar.Rotate(angle);
+        var target = anchor - GripLocal.Rotate(angle);
         var delta = center - target;
         var distance = delta.Length;
         if (distance <= Settings.MaxLength)
@@ -263,6 +265,9 @@ public sealed class PhysicsEngine : IDisposable
             heldSeconds += dt;
             grab = ReadPointer();
             var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
+            var transfer = Math.Clamp(heldSeconds / 0.22, 0, 1);
+            transfer *= transfer * (3 - 2 * transfer);
+            scene.GripLocal = Geometry.Collar + (pressedLocal - Geometry.Collar) * (1 - transfer);
             var destination = grab.Value + takeupOffset * (1 - blend) + Down * (Settings.RestLength * blend);
             filteredTarget += (destination - filteredTarget) * (1 - Math.Exp(-dt / Settings.PointerSmoothing));
             target = filteredTarget;
@@ -293,7 +298,7 @@ public sealed class PhysicsEngine : IDisposable
                 scene.MoveInsideBounds(corrected);
                 body = scene.Read();
                 // Constrain the spring only along blocked axes. Preserve tangential motion.
-                var arm = Geometry.Collar.Rotate(body.Angle);
+                var arm = GripLocal.Rotate(body.Angle);
                 filteredTarget = Geometry.InsideBounds(world.Bounds, filteredTarget - arm, body.Angle) + arm;
             }
         }
@@ -424,7 +429,7 @@ public sealed class PhysicsEngine : IDisposable
         return new(body.Center + offset, body.Velocity + offset.Perpendicular() * body.Omega);
     }
 
-    private double Length() => grab is { } point ? (AttachmentAt(Geometry.Collar).Position - point).Length : 0;
+    private double Length() => grab is { } point ? (AttachmentAt(GripLocal).Position - point).Length : 0;
     private double Stretch() => Math.Clamp((Length() - Settings.RestLength) / Settings.StretchLimit, 0, 1);
 
     private PhysicsState Snapshot() => new(body.Center, body.Velocity, acceleration, body.Angle, body.Omega, angularAcceleration,
