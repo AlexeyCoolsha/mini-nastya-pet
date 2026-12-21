@@ -1,0 +1,177 @@
+namespace MiniNastya.Core.Physics;
+
+// One rigid body in screen coordinates. All lengths are DIP, time is in seconds.
+internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geometry, PhysicsSettings settings)
+{
+    internal readonly record struct Kinematics(Dip Center, Dip Velocity, double Angle, double Omega, bool Awake);
+    internal readonly record struct Collision(Contact Contact, bool IsGround);
+    private static readonly Dip Down = new(0, 1), Right = new(1, 0);
+    private Dip center = geometry.InsideBounds(bounds, start, 0), velocity;
+    private double angle, omega, quietTime;
+    private Contact? ground;
+    private Collision? hit;
+    internal Dip? GripTarget { get; private set; }
+    internal Dip GripForce { get; private set; }
+    internal bool AngularLimit { get; private set; }
+    internal bool CursorLimit { get; private set; }
+    internal Kinematics Read() => new(center, velocity, angle, omega, quietTime < 0.35);
+    internal Contact? GroundContact() => ground;
+    internal Collision? StrongestHit() => hit;
+    internal void SetSettings(PhysicsSettings value)
+    {
+        settings = value;
+        LimitSpeed();
+    }
+
+    internal void BeginGrip(Dip point)
+    {
+        GripTarget = point;
+        quietTime = 0;
+    }
+
+    internal void EndGrip()
+    {
+        GripTarget = null;
+        GripForce = default;
+    }
+
+    internal void SetBounds(Arena value)
+    {
+        bounds = value;
+        MoveInsideBounds(center);
+    }
+
+    internal void MoveInsideBounds(Dip desired)
+    {
+        var next = geometry.InsideBounds(bounds, desired, angle);
+        var delta = next - center;
+        velocity = new(delta.X * velocity.X < 0 ? 0 : velocity.X, delta.Y * velocity.Y < 0 ? 0 : velocity.Y);
+        center = next;
+    }
+
+    internal void Step(WorldSnapshot world, Surface? local, double time, double dt, Dip? target,
+        double recovery, double drive)
+    {
+        hit = null;
+        AngularLimit = CursorLimit = false;
+        var cursor = GripTarget ?? default;
+        var speed = ((target ?? cursor) - cursor) / dt;
+        CursorLimit = speed.Length > 6300;
+        speed = speed.Limited(6300);
+        var h = dt / settings.SubSteps;
+        for (int i = 0; i < settings.SubSteps; i++)
+        {
+            var bottom = geometry.Extreme(center, angle, Down);
+            ground = null;
+            if (target.HasValue)
+            {
+                Pull(cursor, speed, h);
+                cursor += speed * h;
+                GripTarget = cursor;
+            }
+            velocity = (velocity + new Dip(drive, settings.Gravity) * h) / (1 + settings.LinearDamping * h);
+            // Increase drag progressively near the spin limit, only while held.
+            var excess = target.HasValue ? Math.Max(0, Math.Abs(omega) - settings.AngularSpeedLimit * 0.5) : 0;
+            omega = (omega + recovery * h) / (1 + (settings.AngularDamping + excess * 1.5) * h);
+            LimitSpeed();
+            center += velocity * h;
+            angle += omega * h;
+            Wall("$left", Right, bounds.Left);
+            Wall("$right", Right * -1, -bounds.Right);
+            Wall("$ceiling", Down, bounds.Top);
+            Land(world, local, bottom, time + (i + 1) * h, h);
+            // At rest both soles support the body. A single extreme point would
+            // alternate between the two soles and inject a small rocking impulse.
+            if (target == null && ground is { } support &&
+                Math.Abs(Math.IEEERemainder(angle, Math.Tau)) < 0.1 &&
+                Math.Abs(omega) < 0.4 && (drive != 0 || (velocity - support.SurfaceVelocity).Length < 18))
+            {
+                velocity = drive == 0 ? support.SurfaceVelocity : new Dip(velocity.X, support.SurfaceVelocity.Y);
+                omega = 0;
+                angle = Math.Round(angle / Math.Tau) * Math.Tau;
+                center += Down * (support.Point.Y - geometry.Extreme(center, angle, Down).Y);
+            }
+            LimitSpeed();
+        }
+        quietTime = target == null && ground.HasValue && velocity.Length < 0.5 && Math.Abs(omega) < 0.01
+            ? quietTime + dt : 0;
+    }
+
+    // Solve the spring at the collar in radial and tangential directions.
+    // The tangential impulse accelerates both the center and the rotation.
+    private void Pull(Dip cursor, Dip speed, double h)
+    {
+        var arm = geometry.Collar.Rotate(angle);
+        var tangent = arm.Perpendicular();
+        var frequency = Math.Tau * settings.DragFrequency;
+        var stiffness = frequency * frequency;
+        var damping = 2 * settings.DragDamping * frequency + h * stiffness;
+        var relative = speed - velocity - tangent * omega;
+        var acceleration = ((cursor - center - arm) * stiffness + relative * damping) / (1 + h * damping);
+        var inertia = settings.Inertia / settings.Mass + Dip.Dot(arm, arm);
+        GripForce = ((acceleration - tangent * (Dip.Dot(tangent, acceleration) / inertia))
+            * settings.Mass).Limited(settings.MaxDragForce);
+        Impulse(arm, GripForce * h);
+    }
+
+    private void Impulse(Dip arm, Dip impulse)
+    {
+        velocity += impulse / settings.Mass;
+        omega += Dip.Cross(arm, impulse) / settings.Inertia;
+    }
+
+    private void LimitSpeed()
+    {
+        velocity = velocity.Limited(settings.LinearSpeedLimit);
+        AngularLimit |= Math.Abs(omega) > settings.AngularSpeedLimit;
+        omega = Math.Clamp(omega, -settings.AngularSpeedLimit, settings.AngularSpeedLimit);
+    }
+
+    private void Wall(string id, Dip normal, double plane)
+    {
+        var point = geometry.Extreme(center, angle, normal * -1);
+        var depth = plane - Dip.Dot(point, normal);
+        if (depth >= 0)
+            Resolve(id, point, normal, depth, default, false);
+    }
+
+    private void Land(WorldSnapshot world, Surface? local, Dip previous, double time, double h)
+    {
+        var point = geometry.Extreme(center, angle, Down);
+        var surface = world.Floor;
+        if (local != null) Consider(local);
+        foreach (var item in world.Platforms) Consider(world.At(item, time));
+
+        void Consider(Surface candidate)
+        {
+            if (candidate.Y < surface.Y && previous.Y <= candidate.Y - candidate.Velocity.Y * h + 0.5 &&
+                candidate.Contains(point.X) && point.Y >= candidate.Y)
+                surface = candidate;
+        }
+
+        if (point.Y < surface.Y) return;
+        Resolve(surface.Id, point, Down * -1, point.Y - surface.Y, surface.Velocity, true);
+    }
+
+    private void Resolve(string id, Dip point, Dip normal, double depth, Dip motion, bool floor)
+    {
+        var arm = point - center;
+        center += normal * depth;
+        var relative = velocity + arm.Perpendicular() * omega - motion;
+        var speed = Math.Max(0, -Dip.Dot(relative, normal));
+        var contact = new Contact(id, point + normal * depth, speed, Math.Min(1, speed / 850), motion)
+            { Normal = normal };
+        if (floor) ground = contact;
+        if (hit == null || speed > hit.Value.Contact.ImpactSpeed) hit = new(contact, floor);
+        var lever = Dip.Cross(arm, normal);
+        var bounce = speed > 70 ? settings.Restitution : 0;
+        var impulse = speed * (1 + bounce) / (1 / settings.Mass + lever * lever / settings.Inertia);
+        Impulse(arm, normal * impulse);
+        var tangent = normal.Perpendicular();
+        var slip = Dip.Dot(velocity - motion + arm.Perpendicular() * omega, tangent);
+        var radius = Dip.Cross(arm, tangent);
+        var friction = settings.Friction * impulse;
+        Impulse(arm, tangent * Math.Clamp(-slip / (1 / settings.Mass + radius * radius / settings.Inertia),
+            -friction, friction));
+    }
+}

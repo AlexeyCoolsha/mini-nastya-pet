@@ -18,7 +18,7 @@ internal sealed record PhysicsTrace(int Version, string Preset, Arena Bounds, Su
     BodyGeometry Geometry, PhysicsSettings Settings, double PixelsToDip, Dip DpiScale, double Height, List<TraceEntry> Input)
 {
     internal const int Format = 1;
-    internal const string Baseline = "A / E04-R / Box2D.NET 3.1.654";
+    internal const string Baseline = "Mini Nastya / rigid body 1";
     internal const int MaxEntries = 150_000;
     internal static readonly JsonSerializerOptions Json = new()
     {

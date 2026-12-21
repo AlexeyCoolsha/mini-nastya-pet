@@ -10,12 +10,12 @@ public sealed record PhysicsSettings
     {
         TimeStep = 1.0 / 120,
         DragFrequency = 9,
-        DragDamping = 1.0,
+        DragDamping = 1.15,
         Inertia = 3000,
-        AngularDamping = 4.5,
+        AngularDamping = 3.8,
         MaxDragForce = 45000,
         StretchLimit = 48,
-        PointerSmoothing = 0.010
+        PointerSmoothing = 0.008
     };
 
     public double PointerSmoothing { get; init; } = 0.032;

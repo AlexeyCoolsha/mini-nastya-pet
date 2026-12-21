@@ -52,7 +52,7 @@ internal sealed partial class PhysicsPreview
         var canonicalHeight = CanonicalHeight();
         var zero = now;
         ResetBody(zero);
-        // Use the requested initial pose, before Box2D's float conversion, for exact replay.
+        // Use the requested initial pose, for exact replay.
         recording = new(PhysicsTrace.Format, PhysicsTrace.Baseline, world.Bounds, world.Platforms.ToArray(),
             new(world.Bounds.Width / 2, world.Bounds.Bottom - geometry.Foot.Y), geometry, settings,
             scale, new(dpi.DpiScaleX, dpi.DpiScaleY), canonicalHeight, []);

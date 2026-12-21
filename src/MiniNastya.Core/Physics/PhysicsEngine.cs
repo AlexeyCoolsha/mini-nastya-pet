@@ -9,9 +9,9 @@ public sealed class PhysicsEngine : IDisposable
     private readonly MotionFeedback feedback = new();
     private readonly Queue<PhysicsEvent> events = new();
     private readonly Queue<PointerSample> pointerSamples = new();
-    private readonly Box2DScene scene;
+    private readonly RigidBodyScene scene;
     private WorldSnapshot world;
-    private Box2DScene.Kinematics body;
+    private RigidBodyScene.Kinematics body;
     private BodyPhase phase = BodyPhase.Airborne;
     private LandingStage stage = LandingStage.Falling;
     private Contact? contact;
@@ -229,7 +229,7 @@ public sealed class PhysicsEngine : IDisposable
         var a = Previous.Angle + (Current.Angle - Previous.Angle) * alpha;
         if (grab.HasValue || Current.Phase == BodyPhase.Airborne)
         {
-            // Keep the same presentation clock through release. Never feed prediction into Box2D.
+            // Keep the same presentation clock through release. Never feed prediction into simulation.
             var residual = alpha * Settings.TimeStep;
             a = Current.Angle + Current.AngularVelocity * residual;
             p = Geometry.InsideBounds(world.Bounds, Current.Center + Current.Velocity * residual, a);
@@ -283,8 +283,7 @@ public sealed class PhysicsEngine : IDisposable
                 groundedDrive = Math.Clamp((desiredGroundSpeed - relative.X) * 13, -1500, 1500);
         }
 
-        scene.SyncSurfaces(world, localSurface, stepStart, dt, supportId);
-        scene.Step(dt, target, recover, groundedDrive);
+        scene.Step(world, localSurface, stepStart, dt, target, recover, groundedDrive);
         body = scene.Read();
         if (grab is { } anchor)
         {
@@ -465,7 +464,6 @@ public sealed class PhysicsEngine : IDisposable
         if (disposed)
             return;
         disposed = true;
-        scene.Dispose();
     }
 
     private readonly record struct PointerSample(double Time, Dip Position);
