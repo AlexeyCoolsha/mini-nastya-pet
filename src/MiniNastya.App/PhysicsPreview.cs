@@ -34,7 +34,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
     private PhysicsEngine physics;
     private PointerGesture gesture;
     private double now => clock.Elapsed.TotalSeconds;
-    private double nextFrame;
+    private double periodMs;
     private double lastStats;
     private long stepCount;
     private int frameCount;
@@ -175,7 +175,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         if (active)
         {
             physics.ResetClock(now);
-            nextFrame = now;
+            periodMs = 0;
             lastStats = now;
             stepCount = physics.Steps;
             frameCount = 0;
@@ -212,16 +212,17 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
     {
         if (args is not RenderingEventArgs render || compositionTime == render.RenderingTime)
             return;
+        var delta = (render.RenderingTime - (compositionTime ?? render.RenderingTime)).TotalMilliseconds;
         compositionTime = render.RenderingTime;
         var time = now;
-        // Keep the 60 Hz publication schedule across early/late composition ticks without replaying missed frames.
-        const double framePeriod = 1.0 / 60;
-        if (time + 0.0005 < nextFrame)
-            return;
-        var intervals = Math.Max(1, Math.Floor((time - nextFrame) / framePeriod) + 1);
-        nextFrame += intervals * framePeriod;
+        var skipped = periodMs > 0 ? Math.Max(0, (int)Math.Round(delta / periodMs) - 1) : 0;
+        if (delta > 0 && delta < 50)
+            periodMs = periodMs == 0 ? delta : periodMs + (delta - periodMs) * 0.15;
+        if (recording is not null)
+            Record(new(time, TraceInput.Tick));
+        UpdatePhysics(time);
         frameCount++;
-        PresentAt(skipped: (int)intervals - 1);
+        PresentAt(time, skipped: skipped);
         var elapsed = time - lastStats;
         if (elapsed < 0.18)
             return;

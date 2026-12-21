@@ -9,10 +9,8 @@ internal sealed class AnimationClock : IDisposable
     private readonly AnimationPlayer player;
     private readonly Action render;
     private readonly DispatcherTimer animation = new(DispatcherPriority.Input);
-    private readonly DispatcherTimer rendering = new(DispatcherPriority.Render)
-    {
-        Interval = TimeSpan.FromMilliseconds(17)
-    };
+    private bool pending;
+    internal Action? RequestFrame { get; set; }
     private readonly bool emitEvents;
     private readonly TimeProvider time;
     private long timestamp;
@@ -24,7 +22,6 @@ internal sealed class AnimationClock : IDisposable
         this.emitEvents = emitEvents;
         this.time = time ?? TimeProvider.System;
         animation.Tick += Tick;
-        rendering.Tick += Render;
     }
 
     internal bool Running { get; private set; }
@@ -65,8 +62,10 @@ internal sealed class AnimationClock : IDisposable
 
     internal void Invalidate()
     {
-        if (!rendering.IsEnabled)
-            rendering.Start();
+        if (RequestFrame is { } request) { request(); return; }
+        if (pending) return;
+        pending = true;
+        System.Windows.Media.CompositionTarget.Rendering += Render;
     }
 
     internal void Stop(bool preserveElapsed = false)
@@ -75,7 +74,8 @@ internal sealed class AnimationClock : IDisposable
             Sync();
         Running = false;
         animation.Stop();
-        rendering.Stop();
+        if (pending) System.Windows.Media.CompositionTarget.Rendering -= Render;
+        pending = false;
     }
 
     private void Tick(object? sender, EventArgs args)
@@ -87,7 +87,8 @@ internal sealed class AnimationClock : IDisposable
 
     private void Render(object? sender, EventArgs args)
     {
-        rendering.Stop();
+        if (pending) System.Windows.Media.CompositionTarget.Rendering -= Render;
+        pending = false;
         Sync();
         render();
         Schedule();

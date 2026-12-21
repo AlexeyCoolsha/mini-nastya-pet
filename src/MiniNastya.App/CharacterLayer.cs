@@ -20,7 +20,7 @@ internal sealed class CharacterLayer : IDisposable
     private readonly AnimationClock clock;
     private readonly FramePresentation presentation;
     private readonly Action<string> resourceError;
-    private readonly DispatcherTimer physicsTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(8) };
+    private readonly DisplayPulse displayPulse;
     private readonly Stopwatch time = Stopwatch.StartNew();
     private readonly PhysicsAnimation animation;
 
@@ -50,7 +50,8 @@ internal sealed class CharacterLayer : IDisposable
         player = new AnimationPlayer(pack.RuntimeClips);
         animation = new PhysicsAnimation(pack, player);
         clock = new AnimationClock(player, () => Draw());
-        physicsTimer.Tick += (_, _) => TickPhysics();
+        displayPulse = new DisplayPulse(() => Handle, PresentFrame);
+        clock.RequestFrame = displayPulse.Request;
         presentation = new FramePresentation(cache, resourceError);
         if (pack.IdleId is { } idle)
             player.Request(idle, "Старт приложения");
@@ -107,13 +108,13 @@ internal sealed class CharacterLayer : IDisposable
             visible = true;
         }
         clock.Start();
-        physicsTimer.Start();
+        displayPulse.Start();
     }
 
     internal void Hide()
     {
         CancelGesture(CancelReason.Suspended);
-        physicsTimer.Stop();
+        displayPulse.Stop();
         clock.Stop(preserveElapsed: true);
         presentation.Dispose();
         bitmap?.Dispose();
@@ -278,6 +279,14 @@ internal sealed class CharacterLayer : IDisposable
             ResetSpace(ToScreen(physics.Current.Center).X);
     }
 
+    private void PresentFrame()
+    {
+        if (!visible) return;
+        if (displayPulse.IsEnabled) TickPhysics();
+        else clock.Sync();
+        if (visible) Draw();
+    }
+
     private void TickPhysics()
     {
         if (physics is null || world is null || !visible)
@@ -298,7 +307,7 @@ internal sealed class CharacterLayer : IDisposable
         }
 
         var t = time.Elapsed.TotalSeconds;
-        var steps = physics.AdvanceTo(t, world);
+        physics.AdvanceTo(t, world);
         clock.Sync();
         var oldClip = player.Clip;
         animation.Update(physics);
@@ -307,10 +316,8 @@ internal sealed class CharacterLayer : IDisposable
         if (gesture?.IsDragging == true && physics.Current.Phase != BodyPhase.Held)
             CancelGesture(CancelReason.Unreachable);
         ResetDpiWhenSettled();
-        if (steps > 0)
-            clock.Invalidate();
         if (physics.Current is { Phase: BodyPhase.Supported, Sleeping: true, Dizziness: 0 } && gesture?.IsPressed != true)
-            physicsTimer.Stop();
+            displayPulse.Stop();
     }
 
     private void PressMouse()
@@ -318,14 +325,14 @@ internal sealed class CharacterLayer : IDisposable
         if (physics is null || gesture is null || drawnPose is not { } pose || !GetCursorPos(out var input) ||
             !PhysicsAnimation.IsCollar(pose, new System.Windows.Point(input.X, input.Y), physics.Geometry, screenScale))
             return;
-        if (!physicsTimer.IsEnabled)
+        if (!displayPulse.IsEnabled)
             physics.ResetClock(time.Elapsed.TotalSeconds);
         if (!gesture.Press(ToWorld(input)))
             return;
         foregroundAtPress = GetForegroundWindow();
         SetCapture(Handle);
         ownedCapture = GetCapture() == Handle;
-        physicsTimer.Start();
+        displayPulse.Start();
     }
 
     private void ReadPointer()
@@ -394,9 +401,10 @@ internal sealed class CharacterLayer : IDisposable
             return;
 
         CancelGesture(CancelReason.Suspended);
-        physicsTimer.Stop();
+        displayPulse.Stop();
         physics?.Dispose();
         clock.Dispose();
+        displayPulse.Dispose();
         presentation.Dispose();
         DestroyWindow(Handle);
         Handle = 0;
