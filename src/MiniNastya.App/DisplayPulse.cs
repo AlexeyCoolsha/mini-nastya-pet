@@ -65,10 +65,13 @@ internal sealed class DisplayPulse(Func<nint> window, Action paint) : IDisposabl
                 if (adapter.Handle == 0 || D3DKMTWaitForVerticalBlankEvent(ref wait) != 0)
                 {
                     Close(ref adapter);
-                    Thread.Sleep(16);
+                    // Keep the compositor cadence when the adapter is unavailable.
+                    var start = System.Diagnostics.Stopwatch.GetTimestamp();
+                    if (DwmFlush() < 0 || System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds < 0.2)
+                        Thread.Sleep(8);
                 }
                 if (!disposed && Interlocked.Exchange(ref queued, 1) == 0)
-                    ui.BeginInvoke(DispatcherPriority.Input, new Action(Paint));
+                    ui.BeginInvoke(DispatcherPriority.Render, new Action(Paint));
             }
         }
         finally { Close(ref adapter); }
@@ -99,6 +102,7 @@ internal sealed class DisplayPulse(Func<nint> window, Action paint) : IDisposabl
     private struct Adapter { public nint DC; public uint Handle, Low, High, Source; }
     [StructLayout(LayoutKind.Sequential)]
     private struct Wait { public uint Handle, Device, Source; }
+    [DllImport("dwmapi.dll")] private static extern int DwmFlush();
     [DllImport("user32")] private static extern nint MonitorFromWindow(nint hwnd, uint flags);
     [DllImport("user32", CharSet=CharSet.Unicode)] private static extern bool GetMonitorInfo(nint monitor, ref Info info);
     [DllImport("gdi32", CharSet=CharSet.Unicode)] private static extern nint CreateDC(string driver, string device, string? port, nint mode);

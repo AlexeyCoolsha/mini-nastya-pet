@@ -551,6 +551,63 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         return states.ToArray();
     }
 
+    [Theory]
+    [InlineData(1, 60)]
+    [InlineData(-1, 144)]
+    [InlineData(1, 30)]
+    public void FastOrbitFollowsPointerDirection(int sign, int hz)
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        HaltUnderPointer(scene);
+        var engine = scene.Engine;
+        double previous = 0, peak = 0, angle = 0, minimum = double.MaxValue;
+        for (int i = 1; i <= 4 * hz; i++)
+        {
+            var t = (double)i / hz;
+            var now = scene.Time + t;
+            var point = new Dip(Math.Sin(t * 15), -sign * Math.Cos(t * 15)) * (140 * Math.Min(1, t / .35));
+            engine.SamplePointer(now, point);
+            engine.AdvanceTo(now, Open);
+            var current = engine.SamplePose(now).Angle * sign;
+            if (i == hz) angle = current;
+            if (i > hz)
+            {
+                var speed = (current - previous) * hz;
+                peak = Math.Max(peak, speed);
+                minimum = Math.Min(minimum, speed);
+            }
+            previous = current;
+        }
+        output.WriteLine($"spin={sign} hz={hz} min={minimum:F2} peak={peak:F2} total={previous-angle:F2}");
+        Assert.InRange(previous - angle, 43, 47);
+        Assert.InRange(minimum, 5, 16);
+        Assert.InRange(peak, 14, 24);
+    }
+
+    [Fact]
+    public void AbruptStopAfterLoopsDoesNotReplayPath()
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        HaltUnderPointer(scene);
+        var engine = scene.Engine;
+        var stop = new Dip(140, 0);
+        double overshoot = 0, tail = 0;
+        for (int i = -240; i <= 60; i++)
+        {
+            double t = i / 120.0;
+            var now = scene.Time + 2 + t;
+            var point = t < 0 ? stop.Rotate(t * 15) : stop;
+            engine.SamplePointer(now, point);
+            engine.AdvanceTo(now, Open);
+            var error = (engine.SamplePose(now).Collar - stop - new Dip(0, engine.Settings.RestLength)).Length;
+            if (i > 0) overshoot = Math.Max(overshoot, error);
+            if (i >= 12) tail = Math.Max(tail, error);
+        }
+        output.WriteLine($"stop peak={overshoot:F2} tail={tail:F2}");
+        Assert.InRange(overshoot, 0, 40);
+        Assert.InRange(tail, 0, 8);
+    }
+
     private static void Orbit(Scene scene, int sign, double seconds, Dip? origin = null)
     {
         var start = scene.Time;
