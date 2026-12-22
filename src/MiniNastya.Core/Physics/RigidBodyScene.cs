@@ -35,6 +35,8 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         var direction = radius > 1e-6 ? local / radius : new Dip(0, -1);
         gripCorrection = direction * Math.Max(0, minimumArm - radius);
         GripTarget = point;
+        fastVelocity = slowVelocity = default;
+        accumulatedTurn = 0;
         quietTime = 0;
     }
 
@@ -63,6 +65,30 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         center = next;
     }
 
+    // The lag between two filtered velocities estimates signed curvature over time.
+    // Straight pulls have zero cross product, even on reversal.
+    private Dip fastVelocity, slowVelocity;
+    private double accumulatedTurn;
+
+    private double OrbitAcceleration(Dip speed, double dt)
+    {
+        const double lag = 0.09;
+        fastVelocity += (speed - fastVelocity) * (1 - Math.Exp(-dt / 0.035));
+        slowVelocity += (fastVelocity - slowVelocity) * (1 - Math.Exp(-dt / lag));
+        var magnitude = slowVelocity.Length;
+        var rate = Dip.Cross(slowVelocity, fastVelocity) / (lag * Math.Max(3600, magnitude * magnitude));
+        // Require a sustained arc so a single right-angle drag cannot trigger spin.
+        if (magnitude < 40 || Math.Abs(rate) < 2 || rate * accumulatedTurn < 0)
+            accumulatedTurn = 0;
+        if (magnitude >= 40 && Math.Abs(rate) >= 2)
+            accumulatedTurn = Math.Clamp(accumulatedTurn + Math.Clamp(rate, -16, 16) * dt, -3, 3);
+        var weight = Math.Clamp(Math.Abs(accumulatedTurn) - 2, 0, 1)
+            * Math.Clamp((magnitude - 40) / 40, 0, 1)
+            * Math.Clamp((900 - magnitude) / 250, 0, 1)
+            * Math.Clamp((Math.Abs(rate) - 2) / 4, 0, 1);
+        return weight * Math.Clamp((Math.Clamp(rate, -16, 16) - omega) * 24, -190, 190);
+    }
+
     internal void Step(WorldSnapshot world, Surface? local, double time, double dt, Dip? target,
         double recovery, double drive)
     {
@@ -74,6 +100,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         if (CursorLimit) speed = speed.Limited(6300);
         var braking = target.HasValue && settings.ElasticGrip
             ? Math.Clamp(1 - speed.Length / 160, 0, 1) : 0;
+        var assist = target.HasValue && settings.ElasticGrip ? OrbitAcceleration(speed, dt) : 0;
         var h = dt / settings.SubSteps;
         for (int i = 0; i < settings.SubSteps; i++)
         {
@@ -91,7 +118,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             velocity = (velocity + new Dip(drive, settings.Gravity) * h) / (1 + drag * h);
             // Increase drag progressively near the spin limit, only while held.
             var excess = target.HasValue ? Math.Max(0, Math.Abs(omega) - settings.AngularSpeedLimit * 0.5) : 0;
-            omega = (omega + recovery * h) / (1 + (settings.AngularDamping + excess * 1.5) * h);
+            omega = (omega + (recovery + assist) * h) / (1 + (settings.AngularDamping + excess * 1.5) * h);
             LimitSpeed();
             center += velocity * h;
             angle += omega * h;

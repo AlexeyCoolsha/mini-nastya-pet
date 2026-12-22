@@ -855,6 +855,45 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(12, 12)]
+    [InlineData(24, 10)]
+    [InlineData(40, 8)]
+    [InlineData(60, 10)]
+    [InlineData(80, 12)]
+    public void CompactOrbitFromInvertedHang(int radius, int rate)
+    {
+        foreach (var sign in new[] { -1, 1 })
+        {
+            using var scene = new Scene(settings: PhysicsSettings.Interactive);
+            var engine = scene.Engine;
+            var gesture = new PointerGesture(engine);
+            var down = engine.SamplePose().Center + new Dip(11, 12);
+            Assert.True(gesture.Press(down));
+            Assert.Equal(GestureResult.GrabStarted, gesture.Move(0, down + new Dip(10, 0)));
+            scene.Run(3, _ => down);
+            var start = engine.SamplePose().Angle;
+            scene.Run(4, t => down + new Dip(radius, 0).Rotate((t - 3) * sign * rate) * Math.Min(1, (t - 3) / .35));
+            var turns = sign * (engine.SamplePose().Angle - start) / Math.Tau;
+            output.WriteLine($"radius={radius} sign={sign} start={start:F2} turns={turns:F2}");
+            Assert.InRange(turns, 3.5, 8);
+            var end = engine.SamplePose();
+            scene.Run(1, _ => end.Grab!.Value);
+            Assert.True(Math.Abs(engine.SamplePose().Angle - end.Angle) < Math.Tau);
+        }
+    }
+
+    [Fact]
+    public void CornerDragDoesNotStartContinuousSpin()
+    {
+        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        HaltUnderPointer(scene);
+        var start = scene.Time;
+        var angle = scene.Engine.SamplePose().Angle;
+        scene.Run(2, t => new Dip(Math.Min(t - start, .4), Math.Clamp(t - start - .4, 0, .4)) * 300,
+            _ => Assert.True(Math.Abs(scene.Engine.SamplePose().Angle - angle) < Math.PI));
+    }
+
     private sealed class Scene : IDisposable
     {
         private readonly WorldSnapshot world;
