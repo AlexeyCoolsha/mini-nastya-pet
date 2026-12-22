@@ -136,7 +136,7 @@ internal sealed class CharacterLayer : IDisposable
         var pose = new PoseTransform(frame, ToScreen(physical.Center), screenScale / pack.PixelsPerDip,
             Support: "CenterOfMass", Angle: Math.IEEERemainder(physical.Angle, Math.Tau));
         GripGuide? guide = physical.Grab is { } cursor
-            ? new(ToScreen(cursor), ToScreen(physical.Center), ToScreen(physical.Center + physics.Geometry.Collar.Rotate(physical.Angle)))
+            ? new(ToScreen(cursor), ToScreen(physical.Center), ToScreen(physical.Collar))
             : null;
         if (drawnPose == pose && drawnGuide == guide)
             return true;

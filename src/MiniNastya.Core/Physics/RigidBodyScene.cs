@@ -24,7 +24,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
     }
 
     internal double TetherLength { get; set; }
-    internal Dip GripLocal { get; set; }
+    internal Dip GripLocal { get; private set; }
     internal void BeginGrip(Dip point, Dip local)
     {
         GripLocal = local;
@@ -105,7 +105,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             ? quietTime + dt : 0;
     }
 
-    // Solve the spring at the collar in radial and tangential directions.
+    // Solve the spring at the pressed point in radial and tangential directions.
     // The tangential impulse accelerates both the center and the rotation.
     private void Pull(Dip cursor, Dip dampingReference, double h)
     {

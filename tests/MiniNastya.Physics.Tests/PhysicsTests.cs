@@ -655,7 +655,8 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
     [InlineData(0, 64)]
     [InlineData(0, -60)]
     [InlineData(15, 5)]
-    public void DragStartsAtPressedPointThenTransfersToCollar(double x, double y)
+    [InlineData(0, 0)]
+    public void DragKeepsPressedPointDuringSwing(double x, double y)
     {
         using var scene = new Scene(settings: PhysicsSettings.Interactive);
         var engine = scene.Engine;
@@ -671,9 +672,10 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         scene.Run(0.1, _ => cursor);
         var pose = engine.SamplePose();
         var offset = (pose.Collar - pose.Center).Rotate(-pose.Angle);
-        Assert.InRange((offset - local).Length / (engine.Geometry.Collar - local).Length, 0.25, 0.65);
+        Assert.True((offset - local).Length < 0.001);
         scene.Run(0.2, _ => cursor);
         pose = engine.SamplePose();
+        Assert.True(((pose.Collar - pose.Center).Rotate(-pose.Angle) - local).Length < 0.001);
         Assert.True((pose.Collar - engine.Current.Collar.Position).Length < 0.001);
         Assert.Equal(cursor, pose.Grab);
         Assert.Equal(GestureResult.Released, gesture.Release());

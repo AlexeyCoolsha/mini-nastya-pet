@@ -18,7 +18,7 @@ public sealed class PhysicsEngine : IDisposable
     private string? supportId;
     private Surface? localSurface;
     private Dip? grab;
-    private Dip takeupOffset, pressedLocal;
+    private Dip takeupOffset;
     private Dip GripLocal => grab.HasValue ? scene.GripLocal : Geometry.Collar;
     private Dip filteredTarget;
     private Dip acceleration;
@@ -166,7 +166,7 @@ public sealed class PhysicsEngine : IDisposable
         heldSeconds = 0;
         takeupOffset = collar - at;
         filteredTarget = collar;
-        pressedLocal = local ?? Geometry.Collar;
+        var pressedLocal = local ?? Geometry.Collar;
         scene.BeginGrip(collar, pressedLocal);
         body = scene.Read();
         localSurface = null;
@@ -265,10 +265,10 @@ public sealed class PhysicsEngine : IDisposable
             heldSeconds += dt;
             grab = ReadPointer();
             var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
-            var transfer = Math.Clamp(heldSeconds / 0.22, 0, 1);
-            transfer *= transfer * (3 - 2 * transfer);
-            scene.TetherLength = Settings.ElasticGrip ? Settings.RestLength * transfer : 0;
-            scene.GripLocal = Geometry.Collar + (pressedLocal - Geometry.Collar) * (1 - transfer);
+            var extension = Math.Clamp(heldSeconds / 0.22, 0, 1);
+            extension *= extension * (3 - 2 * extension);
+            scene.TetherLength = Settings.ElasticGrip ? Settings.RestLength * extension : 0;
+
             if (Settings.ElasticGrip)
             {
                 // The hand is the spring endpoint. Only the body carries momentum.
@@ -329,7 +329,7 @@ public sealed class PhysicsEngine : IDisposable
         if (feedback.UpdateDizziness(body.Omega, free, Settings, dt))
             Publish(PhysicsEventKind.ReactionChanged);
 
-        var equilibrium = Down * Settings.RestLength - Geometry.Collar;
+        var equilibrium = Down * Settings.RestLength - GripLocal;
         var lean = grab is { } point ? body.Center - point - equilibrium : default;
         poseSignals = feedback.UpdatePose(body.Velocity, lean, Stretch(), grab.HasValue, dt);
     }
@@ -442,7 +442,7 @@ public sealed class PhysicsEngine : IDisposable
     private double Stretch() => Math.Clamp((Length() - Settings.RestLength) / Settings.StretchLimit, 0, 1);
 
     private PhysicsState Snapshot() => new(body.Center, body.Velocity, acceleration, body.Angle, body.Omega, angularAcceleration,
-        Settings.Inertia * angularAcceleration, Settings.Inertia * body.Omega, phase, stage, grab, AttachmentAt(Geometry.Collar),
+        Settings.Inertia * angularAcceleration, Settings.Inertia * body.Omega, phase, stage, grab, AttachmentAt(GripLocal),
         AttachmentAt(Geometry.Head), AttachmentAt(Geometry.Foot), AttachmentAt(Geometry.Hair), AttachmentAt(Geometry.LeftHand),
         AttachmentAt(Geometry.RightHand), scene.GripForce, Length(), Stretch(), contact, supportId, feedback.Dizziness,
         feedback.Reaction, feedback.Clockwise, feedback.Counterclockwise, feedback.Consecutive, poseSignals, !body.Awake);

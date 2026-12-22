@@ -14,4 +14,18 @@
     <ProjectReference Include="../MiniNastya.Core/MiniNastya.Core.csproj" />
     <InternalsVisibleTo Include="MiniNastya.Animation.Tests" />
   </ItemGroup>
+  <Target Name="RefreshLocalShortcuts" AfterTargets="Build"
+          Condition="'$(Configuration)|$(Platform)' == 'Release|x64' and '$(DesignTimeBuild)' != 'true' and '$(RuntimeIdentifier)' == ''">
+    <PropertyGroup>
+      <ShortcutDir>$(MSBuildProjectDirectory)\..\..\artifacts\current\refresh\</ShortcutDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <ShortcutFiles Include="$(TargetDir)$(AssemblyName).exe;$(TargetPath);$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)$(AssemblyName).runtimeconfig.json" />
+      <ShortcutFiles Include="$(TargetDir)$(AssemblyName).pdb" Condition="Exists('$(TargetDir)$(AssemblyName).pdb')" />
+      <ShortcutFiles Include="@(ReferenceCopyLocalPaths)" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ShortcutFiles)"
+          DestinationFiles="@(ShortcutFiles->'$(ShortcutDir)%(DestinationSubDirectory)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" Retries="1" />
+  </Target>
 </Project>
