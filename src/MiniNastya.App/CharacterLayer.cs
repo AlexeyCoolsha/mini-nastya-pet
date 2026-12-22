@@ -192,13 +192,14 @@ internal sealed class CharacterLayer : IDisposable
             raster.Clear();
         using (var context = drawing.RenderOpen())
         {
+            if (fold is { } cloth) fabric.DrawBehind(context, cloth, pose, pixels, x, y);
             var source = pose.UnrotatedBounds;
             if (pose.Angle != 0)
                 context.PushTransform(new RotateTransform(pose.Angle * 180 / Math.PI, pose.Target.X - x, pose.Target.Y - y));
             context.DrawImage(pixels, new System.Windows.Rect(source.X - x, source.Y - y, source.Width, source.Height));
             if (pose.Angle != 0)
                 context.Pop();
-            fold?.DrawOverSprite(context, pose, pixels, x, y);
+
         }
         raster.Render(drawing);
         PublishPixels(raster, new Point(x, y));

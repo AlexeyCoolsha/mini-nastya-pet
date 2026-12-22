@@ -235,8 +235,9 @@ public sealed class ResourceTests
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
+            fabric.DrawBehind(dc, fold, pose, pixels);
             dc.DrawImage(pixels, pose.Bounds);
-            fold.DrawOverSprite(dc, pose, pixels);
+
         }
         var bitmap = new RenderTargetBitmap(120, 140, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(visual);
@@ -247,6 +248,8 @@ public sealed class ResourceTests
             return pixel;
         }
         Assert.Equal(new byte[] { 75, 78, 84, 255 }, Pixel(58)); // Face in front of fabric.
+        Assert.Equal(new byte[] { 75, 78, 84, 255 }, Pixel(95)); // Root behind trousers.
+        Assert.Equal(255, Pixel(48)[3]); // No fade at the silhouette.
         Assert.True(Pixel(32)[3] > 200);
         Assert.Equal(0, Pixel(25)[3]);
     });

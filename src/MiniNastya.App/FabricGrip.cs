@@ -48,6 +48,57 @@ internal sealed class FabricGrip
             dye = Color.FromRgb((byte)(r / count), (byte)(g / count), (byte)(b / count));
     }
 
+    // Only move the visual root. Search in unrotated sprite pixels so rotation
+    // cannot change the chosen overlap or feed back into the physics solver.
+    private (FrameImage Image, int X, int Y, int Radius)? previous;
+    private Point? inside;
+
+    internal void DrawBehind(DrawingContext dc, FabricFold fold, PoseTransform pose,
+        BitmapSource pixels, double x = 0, double y = 0)
+    {
+        var local = pose.Unmap(fold.Root);
+        var radius = Math.Max(1, (int)Math.Round(2 * fold.Scale / pose.Scale));
+        var key = (pose.Frame.Image, (int)Math.Round(local.X), (int)Math.Round(local.Y), radius);
+        if (previous != key)
+        {
+            previous = key;
+            inside = FindInterior(pixels, key.Item2, key.Item3, radius);
+        }
+        if (inside is { } anchor)
+            (fold with { Root = pose.Map(anchor) }).Draw(dc, x, y);
+    }
+
+    private static Point? FindInterior(BitmapSource pixels, int cx, int cy, int r)
+    {
+        var reach = 20 * r;
+        var left = Math.Max(0, cx - reach);
+        var top = Math.Max(0, cy - reach);
+        var width = Math.Min(pixels.PixelWidth, cx + reach + 1) - left;
+        var height = Math.Min(pixels.PixelHeight, cy + reach + 1) - top;
+        if (width <= 0 || height <= 0) return null;
+        var data = new byte[width * height * 4];
+        pixels.CopyPixels(new Int32Rect(left, top, width, height), data, width * 4, 0);
+        bool Solid(int i, int j) => data[(j * width + i) * 4 + 3] >= 248;
+        Point? best = null;
+        var cost = double.PositiveInfinity;
+        for (var j = 0; j < height; j++)
+        for (var i = 0; i < width; i++)
+        {
+            if (!Solid(i, j)) continue;
+            var dx = left + i - cx;
+            var dy = top + j - cy;
+            var distance = (double)dx * dx + (double)dy * dy;
+            if (distance >= cost) continue;
+            if (i < r || j < r || i + r >= width || j + r >= height ||
+                !Solid(i - r, j) || !Solid(i + r, j) || !Solid(i, j - r) || !Solid(i, j + r))
+                distance += 36.0 * r * r;
+            if (distance >= cost) continue;
+            cost = distance;
+            best = new Point(left + i + .5, top + j + .5);
+        }
+        return best;
+    }
+
     internal FabricFold? Sample(PhysicsPose pose, double time, Point center, double scale)
     {
         if (pose.Grab is { } cursor)
@@ -82,30 +133,6 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
         }
     }
 
-    // The head is in front of the stretched garment, even when upside down.
-    internal void DrawOverSprite(DrawingContext dc, PoseTransform pose, BitmapSource pixels, double x = 0, double y = 0)
-    {
-        Draw(dc, x, y);
-        if (!pose.Frame.Anchors.TryGetValue("CollarAnchor", out var neck) ||
-            !pose.Frame.Anchors.TryGetValue("HeadAnchor", out var head)) return;
-        var depth = neck.Y - head.Y;
-        if (depth <= 0 || Math.Min(pose.Unmap(Tip).Y, pose.Unmap(Root).Y) > neck.Y + depth * .28 + 12 * Scale / pose.Scale)
-            return;
-        var pivot = pose.Target - new Vector(x, y);
-        var bounds = pose.UnrotatedBounds;
-        bounds.Offset(-x, -y);
-        var chin = bounds.Top + neck.Y * pose.Scale;
-        var collar = chin + depth * .28 * pose.Scale;
-        dc.PushTransform(new RotateTransform(pose.Angle * 180 / Math.PI, pivot.X, pivot.Y));
-        dc.PushOpacityMask(new LinearGradientBrush(Colors.Black, Colors.Transparent, 90)
-        {
-            MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, chin), EndPoint = new(0, collar)
-        });
-        dc.DrawImage(pixels, bounds);
-        dc.Pop();
-        dc.Pop();
-    }
-
     // Work in DIP along the pull axis. Only the free middle bows under gravity.
     internal void Draw(DrawingContext dc, double x = 0, double y = 0)
     {
@@ -130,16 +157,11 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
                 new(Tone(1.18), .55), new(Tone(.77), .72), new(Tone(.48), 1)
             }
         };
-        var fade = new LinearGradientBrush(Colors.Transparent, Colors.Black, 90)
-        {
-            MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, -w * .55),
-            EndPoint = new(0, Math.Min(w * .86, length * .35))
-        };
-        dc.PushOpacityMask(fade);
+
         var shell = new StreamGeometry();
         using (var path = shell.Open())
         {
-            path.BeginFigure(new(-w, -w * .5), true, true);
+            path.BeginFigure(new(-w * .83, 0), true, true);
             var pinch = length - tip * 1.65;
             path.BezierTo(new(-w * .62, length * .09), new(sag - tip * 1.48, length * .32),
                 new(-tip * .82, pinch), true, true);
@@ -148,7 +170,8 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
             path.BezierTo(new(tip * .74, length - tip * .15), new(tip * 1.18, length - tip * .42),
                 new(tip * .77, pinch), true, true);
             path.BezierTo(new(sag + tip * 1.56, length * .48), new(w * .34, length * .12),
-                new(w, -w * .52), true, true);
+                new(w * .83, 0), true, true);
+            path.BezierTo(new(w, -w), new(-w, -w), new(-w * .83, 0), true, true);
         }
         dc.DrawGeometry(cloth, new Pen(new SolidColorBrush(Tone(.32)), .85), shell);
         // Uneven folds converge at the pinch. The ridges taper rather than scaling like a texture.
@@ -183,7 +206,6 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
         dc.DrawLine(new Pen(shadow, .65), new(-tip, length - 1.85 * tip), new(.54 * tip, length - 1.36 * tip));
         dc.DrawLine(new Pen(new SolidColorBrush(Tone(1.34)), .54),
             new(-.46 * tip, length - 1.45 * tip), new(.58 * tip, length - 1.13 * tip));
-        dc.Pop();
         dc.Pop();
         dc.Pop();
     }

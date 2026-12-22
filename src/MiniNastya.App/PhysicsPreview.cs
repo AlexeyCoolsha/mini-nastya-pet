@@ -643,6 +643,13 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         if (debug && temporary is { } local)
             DrawSurface(drawing, local, Local);
 
+        if (fold is { } cloth)
+        {
+            if (frame is not null && pixels is not null)
+                fabric.DrawBehind(drawing, cloth, TransformFor(frame), pixels);
+            else
+                cloth.Draw(drawing);
+        }
         var center = PointAt(pose.Center);
         drawing.PushTransform(new RotateTransform(Math.IEEERemainder(pose.Angle, Math.Tau) * 180 / Math.PI,
             center.X, center.Y));
@@ -662,10 +669,7 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         }
         drawing.Pop();
 
-        if (frame is not null && pixels is not null)
-            fold?.DrawOverSprite(drawing, TransformFor(frame), pixels);
-        else
-            fold?.Draw(drawing);
+
         if (!debug)
             return;
         if (TetherEnd is not null)
