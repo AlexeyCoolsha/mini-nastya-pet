@@ -23,6 +23,7 @@
 !/src/MiniNastya.App/MiniNastya.App.csproj
 !/src/MiniNastya.App/app.manifest
 !/src/MiniNastya.App/CharacterLayer.cs
+!/src/MiniNastya.App/FabricGrip.cs
 !/src/MiniNastya.App/DisplayPulse.cs
 !/src/MiniNastya.App/DesktopHost.cs
 !/src/MiniNastya.App/DesktopMonitors.cs

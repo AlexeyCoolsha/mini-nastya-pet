@@ -21,12 +21,12 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
     private readonly double scale;
     private readonly DispatcherTimer timer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(8) };
     private readonly Stopwatch clock = Stopwatch.StartNew();
-    private readonly TextBlock metrics = new() { TextWrapping = TextWrapping.Wrap, FontFamily = new("Consolas") };
+    private readonly TextBlock metrics = new() { Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap, FontFamily = new("Consolas") };
     private readonly TextBlock note = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel parameters = new();
     private readonly CheckBox platforms = new() { Content = "Тестовые опоры" };
     private readonly CheckBox localDrop = new() { Content = "Локальная опора при отпускании" };
-    private readonly CheckBox overlay = new() { Content = "Диагностика", IsChecked = true };
+    private readonly CheckBox overlay = new() { Content = "Диагностика", IsChecked = false };
     private readonly List<Action<PhysicsSettings>> syncSliders = [];
     private readonly BodyGeometry geometry;
     private PhysicsSettings settings = PhysicsSettings.Interactive;
@@ -70,7 +70,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         var header = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         header.Children.Add(new TextBlock
         {
-            Text = "Зажмите любую часть персонажа или бирюзовую метку над головой. Приподнимите тело, затем ведите курсор по кругу.",
+            Text = "Зажмите любую часть персонажа. Приподнимите тело, затем ведите курсор по кругу.",
             TextWrapping = TextWrapping.Wrap
         });
         header.Children.Add(note);
@@ -263,7 +263,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
         var time = at ?? now;
         var pose = physics.SamplePose(time);
         canvas.SetConstraints(physics.JointTarget, physics.LastHit);
-        canvas.SetPose(pose, physics.Current, world, physics.LocalSurface, overlay.IsChecked == true);
+        canvas.SetPose(pose, physics.Current, world, physics.LocalSurface, overlay.IsChecked == true, time);
         if (traceFrame && activeMetrics is { } observation)
         {
             var current = canvas.CurrentFrame;
@@ -313,6 +313,7 @@ internal sealed partial class PhysicsPreview : UserControl, IDisposable
             canvas.ReleaseMouseCapture();
             return;
         }
+        canvas.PressFabric(at);
         args.Handled = true;
     }
 
@@ -544,6 +545,11 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
     private Dip? target;
     private Contact? recentHit;
     private bool fitArena;
+    private readonly FabricGrip fabric = new();
+    private FabricFold? fold;
+
+    internal void PressFabric(Dip point) => fabric.Press(LocalPoint(point), pixels,
+        frame is { } art ? TransformFor(art) : null);
 
     internal AnimationFrame? CurrentFrame => frame;
     internal Dip? DisplayedPointer => pose.Grab;
@@ -581,8 +587,9 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         (frame, scale, pixels) = (idle, pixelsToDip, bitmap);
     }
 
-    internal void SetPose(PhysicsPose pose, PhysicsState state, WorldSnapshot world, Surface? temporary, bool debug)
+    internal void SetPose(PhysicsPose pose, PhysicsState state, WorldSnapshot world, Surface? temporary, bool debug, double time)
     {
+        fold = fabric.Sample(pose, time, PointAt(pose.Center), 1);
         (this.pose, this.state, this.world, this.temporary, this.debug) = (pose, state, world, temporary, debug);
         InvalidateVisual();
     }
@@ -591,7 +598,7 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
 
     internal bool CanGrab(Dip point)
     {
-        if ((point - GripMark()).Length <= 19) return true;
+        if (debug && (point - GripMark()).Length <= 19) return true;
         if (frame is { } art && pixels != null)
         {
             var local = TransformFor(art).Unmap(PointAt(point));
@@ -655,14 +662,16 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
         }
         drawing.Pop();
 
-        if (TetherEnd is { } grab)
-        {
-            new GripGuide(PointAt(grab), PointAt(pose.Center), PointAt(pose.Collar)).Draw(drawing);
-        }
+        if (frame is not null && pixels is not null)
+            fold?.DrawOverSprite(drawing, TransformFor(frame), pixels);
         else
-            drawing.DrawEllipse(null, Support, PointAt(GripMark()), 6, 6);
+            fold?.Draw(drawing);
         if (!debug)
             return;
+        if (TetherEnd is not null)
+            Dot(drawing, TetherEnd.Value, Brushes.Cyan, 3);
+        else
+            drawing.DrawEllipse(null, Support, PointAt(GripMark()), 6, 6);
 
         Dot(drawing, pose.Collar, Brushes.Gold, 3);
         Dot(drawing, pose.Center, Brushes.White, 4);

@@ -1,0 +1,190 @@
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using MiniNastya.Core.Physics;
+
+namespace MiniNastya.App;
+
+// Capture the garment once. A change of pose must not change the dye mid-drag.
+internal sealed class FabricGrip
+{
+    private Color dye = Top;
+    private static readonly Color Top = Color.FromRgb(37, 32, 30);
+    private static readonly Color Pants = Color.FromRgb(88, 81, 79);
+    private Dip root, pull;
+    private double? lastHeld;
+
+    internal void Press(Dip local, BitmapSource? pixels, PoseTransform? pose)
+    {
+        lastHeld = null;
+        dye = local.Y < -17 ? Top : Pants;
+        if (pixels is null || pose is not { } shown) return;
+        var origin = shown.Frame.Anchor("CenterOfMass");
+        var point = origin + new Vector(local.X, local.Y) / shown.Scale;
+        var foot = shown.Frame.Anchor("FootAnchor");
+        // On the v2 standing rig the waistband is 34 source pixels above the center.
+        var upper = point.Y < origin.Y - (foot.Y - origin.Y) * .26;
+        dye = upper ? Top : Pants;
+        var patch = new Int32Rect((int)point.X - 3, (int)point.Y - 3, 7, 7);
+        if (patch.X < 0 || patch.Y < 0 || patch.X + 7 > pixels.PixelWidth || patch.Y + 7 > pixels.PixelHeight)
+            return;
+        var data = new byte[7 * 7 * 4];
+        pixels.CopyPixels(patch, data, 28, 0);
+        int r = 0, g = 0, b = 0, count = 0;
+        for (int i = 0; i < data.Length; i += 4)
+        {
+            // Exclude transparent pixels, warm hair/skin, black outlines and bright highlights.
+            if (data[i + 3] < 250 || data[i + 1] is < 18 or > 120 ||
+                Math.Abs(data[i + 2] - data[i]) > 25) continue;
+            b += data[i];
+            g += data[i + 1];
+            r += data[i + 2];
+            count++;
+        }
+        if (count < 8) return;
+        // A black sleeve can extend below the waistband. Shoes stay part of the lower outfit.
+        if (!upper && local.Y < 24 && Math.Abs(local.X) > 11 && g / count < 48) dye = Top;
+        if (Math.Abs(g / count - dye.G) <= 30)
+            dye = Color.FromRgb((byte)(r / count), (byte)(g / count), (byte)(b / count));
+    }
+
+    internal FabricFold? Sample(PhysicsPose pose, double time, Point center, double scale)
+    {
+        if (pose.Grab is { } cursor)
+        {
+            root = (pose.Collar - pose.Center).Rotate(-pose.Angle);
+            pull = (cursor - pose.Collar).Rotate(-pose.Angle);
+            lastHeld = time;
+        }
+        if (lastHeld is not { } held || time < held || time - held >= .105)
+        {
+            lastHeld = null;
+            return null;
+        }
+        // Recoil in body coordinates, including when released during a spin.
+        var remaining = 1 - (time - held) / .105;
+        var a = root.Rotate(pose.Angle) * scale;
+        var d = pull.Rotate(pose.Angle) * (scale * remaining * remaining);
+        var start = center + new Vector(a.X, a.Y);
+        return new(start, start + new Vector(d.X, d.Y), scale, dye);
+    }
+}
+
+internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, Color Dye)
+{
+    internal Rect Bounds
+    {
+        get
+        {
+            var bounds = new Rect(Root, Tip);
+            bounds.Inflate(14 * Scale, 14 * Scale);
+            return bounds;
+        }
+    }
+
+    // The head is in front of the stretched garment, even when upside down.
+    internal void DrawOverSprite(DrawingContext dc, PoseTransform pose, BitmapSource pixels, double x = 0, double y = 0)
+    {
+        Draw(dc, x, y);
+        if (!pose.Frame.Anchors.TryGetValue("CollarAnchor", out var neck) ||
+            !pose.Frame.Anchors.TryGetValue("HeadAnchor", out var head)) return;
+        var depth = neck.Y - head.Y;
+        if (depth <= 0 || Math.Min(pose.Unmap(Tip).Y, pose.Unmap(Root).Y) > neck.Y + depth * .28 + 12 * Scale / pose.Scale)
+            return;
+        var pivot = pose.Target - new Vector(x, y);
+        var bounds = pose.UnrotatedBounds;
+        bounds.Offset(-x, -y);
+        var chin = bounds.Top + neck.Y * pose.Scale;
+        var collar = chin + depth * .28 * pose.Scale;
+        dc.PushTransform(new RotateTransform(pose.Angle * 180 / Math.PI, pivot.X, pivot.Y));
+        dc.PushOpacityMask(new LinearGradientBrush(Colors.Black, Colors.Transparent, 90)
+        {
+            MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, chin), EndPoint = new(0, collar)
+        });
+        dc.DrawImage(pixels, bounds);
+        dc.Pop();
+        dc.Pop();
+    }
+
+    // Work in DIP along the pull axis. Only the free middle bows under gravity.
+    internal void Draw(DrawingContext dc, double x = 0, double y = 0)
+    {
+        var axis = Tip - Root;
+        var length = axis.Length / Scale;
+        if (length < .5) return;
+        axis.Normalize();
+        var tension = length / (length + 45);
+        var w = (10 - 3 * tension) * Math.Min(1, length / 12);
+        var tip = Math.Min(w * .45, 3.25 - 1.46 * tension);
+        var sag = -axis.X * Math.Min(11, length * .18) * (1 - tension);
+        dc.PushTransform(new MatrixTransform(axis.Y * Scale, -axis.X * Scale,
+            axis.X * Scale, axis.Y * Scale, Root.X - x, Root.Y - y));
+        var dye = Dye;
+        Color Tone(double f) => Color.FromRgb((byte)(dye.R * f), (byte)(dye.G * f), (byte)(dye.B * f));
+        var cloth = new LinearGradientBrush
+        {
+            StartPoint = new(0, .5), EndPoint = new(1, .5),
+            GradientStops = new()
+            {
+                new(Tone(.54), 0), new(Tone(1.12), .24), new(Tone(.83), .41),
+                new(Tone(1.18), .55), new(Tone(.77), .72), new(Tone(.48), 1)
+            }
+        };
+        var fade = new LinearGradientBrush(Colors.Transparent, Colors.Black, 90)
+        {
+            MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, -w * .55),
+            EndPoint = new(0, Math.Min(w * .86, length * .35))
+        };
+        dc.PushOpacityMask(fade);
+        var shell = new StreamGeometry();
+        using (var path = shell.Open())
+        {
+            path.BeginFigure(new(-w, -w * .5), true, true);
+            var pinch = length - tip * 1.65;
+            path.BezierTo(new(-w * .62, length * .09), new(sag - tip * 1.48, length * .32),
+                new(-tip * .82, pinch), true, true);
+            path.BezierTo(new(-tip * 1.18, length - tip * .62), new(-tip * .93, length + tip * .11),
+                new(-tip * .13, length), true, true);
+            path.BezierTo(new(tip * .74, length - tip * .15), new(tip * 1.18, length - tip * .42),
+                new(tip * .77, pinch), true, true);
+            path.BezierTo(new(sag + tip * 1.56, length * .48), new(w * .34, length * .12),
+                new(w, -w * .52), true, true);
+        }
+        dc.DrawGeometry(cloth, new Pen(new SolidColorBrush(Tone(.32)), .85), shell);
+        // Uneven folds converge at the pinch. The ridges taper rather than scaling like a texture.
+        void Pleat(double side, double width, double end, Brush brush)
+        {
+            var crease = new StreamGeometry();
+            using (var path = crease.Open())
+            {
+                path.BeginFigure(new(w * side, -w * .45), true, true);
+                path.BezierTo(new(w * side * .37, length * .14), new(sag * .57 + side * tip, length * .42),
+                    new(side * tip * .65 + sag * .27, length * end), true, true);
+                path.BezierTo(new(sag * .56 + side * tip + width * .12, length * .42),
+                    new(w * side * .37 + width, length * .13), new(w * side + width, -w * .45), true, true);
+            }
+            dc.DrawGeometry(brush, null, crease);
+        }
+        dc.PushClip(shell);
+        Pleat(-.68, w * .28, .82, new SolidColorBrush(Tone(.58)));
+        Pleat(-.36, w * .21, .94, new SolidColorBrush(Tone(1.39)));
+        Pleat(.06, w * .3, .87, new SolidColorBrush(Tone(.54)));
+        Pleat(.4, w * .14, .68, new SolidColorBrush(Tone(1.21)));
+        // A short diagonal tuck where the fingers compress the cloth.
+        var tuck = new StreamGeometry();
+        using (var path = tuck.Open())
+        {
+            path.BeginFigure(new(-tip, length - 2.8 * tip), true, true);
+            path.QuadraticBezierTo(new(0, length - 1.67 * tip), new(.82 * tip, length - 1.63 * tip), true, true);
+            path.QuadraticBezierTo(new(-tip, length - 1.45 * tip), new(-tip, length - 2.8 * tip), true, true);
+        }
+        dc.DrawGeometry(new SolidColorBrush(Tone(.49)), null, tuck);
+        var shadow = new SolidColorBrush(Color.FromArgb(95, 10, 7, 8));
+        dc.DrawLine(new Pen(shadow, .65), new(-tip, length - 1.85 * tip), new(.54 * tip, length - 1.36 * tip));
+        dc.DrawLine(new Pen(new SolidColorBrush(Tone(1.34)), .54),
+            new(-.46 * tip, length - 1.45 * tip), new(.58 * tip, length - 1.13 * tip));
+        dc.Pop();
+        dc.Pop();
+        dc.Pop();
+    }
+}

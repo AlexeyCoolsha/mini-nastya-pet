@@ -60,6 +60,7 @@ internal sealed class FrameCache
 internal sealed class FramePresentation(FrameCache cache, Action<string> resourceError) : IDisposable
 {
     private FrameCache.Entry? active;
+    internal BitmapSource? CurrentPixels => active?.Pixels;
     private DispatcherOperation? prefetch;
     private FrameImage? warmed;
 

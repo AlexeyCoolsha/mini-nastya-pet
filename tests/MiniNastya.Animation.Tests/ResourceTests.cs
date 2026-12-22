@@ -189,6 +189,68 @@ public sealed class ResourceTests
             renderOffset = new[] { 0, 0 }
         };
 
+    [Fact]
+    public void FabricFollowsThePressThroughRotationAndRecoilsAfterRelease() => RunSta(() =>
+    {
+        var fabric = new FabricGrip();
+        var center = new System.Windows.Point(100, 150);
+        var pose = new MiniNastya.Core.Physics.PhysicsPose(default, Math.PI, new(0, -72), new(0, -24), default);
+        fabric.Press(new(0, 24), null, null);
+        var pants = fabric.Sample(pose, 1, center, 2)!.Value;
+        Assert.Equal(102, pants.Root.Y, 5);
+        Assert.Equal(6, pants.Tip.Y, 5);
+        Assert.True(pants.Bounds.Contains(pants.Tip));
+        var release = pose with { Grab = null, Angle = 0 };
+        var recoil = fabric.Sample(release, 1.0525, center, 2)!.Value;
+        Assert.Equal(pants.Dye, recoil.Dye);
+        Assert.Equal(24, (recoil.Tip - recoil.Root).Length, 5);
+        Assert.Null(fabric.Sample(release, 1.11, center, 2));
+        fabric.Press(new(0, -24), null, null);
+        Assert.True(fabric.Sample(pose, 2, center, 2)!.Value.Dye.G < pants.Dye.G);
+    });
+
+    [Fact]
+    public void FabricSamplesOpaqueGarmentAndRendersAtTheCursor() => RunSta(() =>
+    {
+        var data = new byte[40 * 80 * 4];
+        for (int i = 0; i < data.Length; i += 4)
+        {
+            data[i] = 75;
+            data[i + 1] = 78;
+            data[i + 2] = 84;
+            data[i + 3] = 255;
+        }
+        var pixels = BitmapSource.Create(40, 80, 96, 96, PixelFormats.Pbgra32, null, data, 160);
+        var frame = new AnimationFrame(new("test", new(0, 0, 40, 80), ""), 20,
+            new Dictionary<string, System.Windows.Point>
+            {
+                ["CenterOfMass"] = new(20, 40), ["FootAnchor"] = new(20, 79),
+                ["HeadAnchor"] = new(20, 8), ["CollarAnchor"] = new(20, 22)
+            }, new Dictionary<string, System.Windows.Point[]>(), default, []);
+        var pose = new PoseTransform(frame, new(60, 90), 1, Support: "CenterOfMass");
+        var fabric = new FabricGrip();
+        fabric.Press(new(0, 10), pixels, pose);
+        var fold = fabric.Sample(new(default, 0, new(0, -60), new(0, 10), default), 0, pose.Target, 1)!.Value;
+        Assert.Equal(Color.FromRgb(84, 78, 75), fold.Dye);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawImage(pixels, pose.Bounds);
+            fold.DrawOverSprite(dc, pose, pixels);
+        }
+        var bitmap = new RenderTargetBitmap(120, 140, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        byte[] Pixel(int y)
+        {
+            var pixel = new byte[4];
+            bitmap.CopyPixels(new(60, y, 1, 1), pixel, 4, 0);
+            return pixel;
+        }
+        Assert.Equal(new byte[] { 75, 78, 84, 255 }, Pixel(58)); // Face in front of fabric.
+        Assert.True(Pixel(32)[3] > 200);
+        Assert.Equal(0, Pixel(25)[3]);
+    });
+
     private static void RunSta(Action action)
     {
         ExceptionDispatchInfo? failure = null;

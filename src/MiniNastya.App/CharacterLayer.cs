@@ -37,7 +37,8 @@ internal sealed class CharacterLayer : IDisposable
     private PointerGesture? gesture;
     private bool suppressButtonUp;
     private PoseTransform? drawnPose;
-    private GripGuide? drawnGuide;
+    private readonly FabricGrip fabric = new();
+    private FabricFold? drawnFold;
     private bool visible;
     private bool? topmost;
 
@@ -135,15 +136,13 @@ internal sealed class CharacterLayer : IDisposable
         var physical = physics.SamplePose(time.Elapsed.TotalSeconds);
         var pose = new PoseTransform(frame, ToScreen(physical.Center), screenScale / pack.PixelsPerDip,
             Support: "CenterOfMass", Angle: Math.IEEERemainder(physical.Angle, Math.Tau));
-        GripGuide? guide = physical.Grab is { } cursor
-            ? new(ToScreen(cursor), ToScreen(physical.Center), ToScreen(physical.Collar))
-            : null;
-        if (drawnPose == pose && drawnGuide == guide)
+        var fold = fabric.Sample(physical, time.Elapsed.TotalSeconds, pose.Target, screenScale);
+        if (drawnPose == pose && drawnFold == fold)
             return true;
 
         try
         {
-            presentation.Present(frame.Image, pixels => DrawPose(pose, pixels, guide));
+            presentation.Present(frame.Image, pixels => DrawPose(pose, pixels, fold));
             presentation.Prefetch(player.NextImage);
         }
         catch (Exception exception) when (CharacterPack.IsResourceError(exception))
@@ -152,19 +151,19 @@ internal sealed class CharacterLayer : IDisposable
             return false;
         }
         drawnPose = pose;
-        drawnGuide = guide;
+        drawnFold = fold;
         return true;
     }
 
-    private void DrawPose(PoseTransform pose, BitmapSource pixels, GripGuide? guide)
+    private void DrawPose(PoseTransform pose, BitmapSource pixels, FabricFold? fold)
     {
         var bounds = pose.Bounds;
-        if (guide is { } line)
+        if (fold is { } fabricFold)
         {
             // Clip exceptionally long cross-monitor drags to a bounded staging surface.
             var viewport = bounds;
             viewport.Inflate(768, 768);
-            bounds.Union(System.Windows.Rect.Intersect(viewport, line.Bounds));
+            bounds.Union(System.Windows.Rect.Intersect(viewport, fabricFold.Bounds));
         }
         var x = (int)Math.Floor(bounds.Left);
         var y = (int)Math.Floor(bounds.Top);
@@ -173,7 +172,7 @@ internal sealed class CharacterLayer : IDisposable
         // Bound the Windows staging buffer independently of the decoded resource cache.
         if ((long)width * height > 8 * 1024 * 1024)
             throw new System.IO.InvalidDataException("Слишком большой кадр для текущего масштаба экрана.");
-        if (guide == null && pose.Angle == 0 && bounds.X == x && bounds.Y == y &&
+        if (fold == null && pose.Angle == 0 && bounds.X == x && bounds.Y == y &&
             bounds.Width == pixels.PixelWidth && bounds.Height == pixels.PixelHeight)
         {
             PublishPixels(pixels, new Point(x, y));
@@ -199,7 +198,7 @@ internal sealed class CharacterLayer : IDisposable
             context.DrawImage(pixels, new System.Windows.Rect(source.X - x, source.Y - y, source.Width, source.Height));
             if (pose.Angle != 0)
                 context.Pop();
-            guide?.Draw(context, x, y);
+            fold?.DrawOverSprite(context, pose, pixels, x, y);
         }
         raster.Render(drawing);
         PublishPixels(raster, new Point(x, y));
@@ -332,7 +331,7 @@ internal sealed class CharacterLayer : IDisposable
         if (gesture?.IsDragging == true && physics.Current.Phase != BodyPhase.Held)
             CancelGesture(CancelReason.Unreachable);
         ResetDpiWhenSettled();
-        if (physics.Current is { Phase: BodyPhase.Supported, Sleeping: true, Dizziness: 0 } && gesture?.IsPressed != true)
+        if (drawnFold is null && physics.Current is { Phase: BodyPhase.Supported, Sleeping: true, Dizziness: 0 } && gesture?.IsPressed != true)
             displayPulse.Stop();
     }
 
@@ -343,8 +342,10 @@ internal sealed class CharacterLayer : IDisposable
         if (!displayPulse.IsEnabled)
             physics.ResetClock(time.Elapsed.TotalSeconds);
         var offset = new Dip(input.X - shown.Target.X, input.Y - shown.Target.Y) / screenScale;
-        if (!gesture.Press(ToWorld(input), offset.Rotate(-shown.Angle)))
+        var local = offset.Rotate(-shown.Angle);
+        if (!gesture.Press(ToWorld(input), local))
             return;
+        fabric.Press(local, presentation.CurrentPixels, shown with { Scale = shown.Scale / screenScale });
         SetCapture(Handle);
         displayPulse.Start();
     }

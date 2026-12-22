@@ -265,8 +265,8 @@ internal sealed partial class PhysicsPreview
                 var hit = input.Hit ?? canvas.CanGrab(down);
                 var captured = hit && input.Captured == true;
                 ObserveHit(input.Time, down, hit, captured);
-                if (captured)
-                    gesture.Press(down);
+                if (captured && gesture.Press(down))
+                    canvas.PressFabric(down);
                 break;
             case TraceInput.Move when input.Point is { } move:
                 MovePointer(input.Time, move);
