@@ -655,7 +655,6 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
     [InlineData(0, 64)]
     [InlineData(0, -60)]
     [InlineData(15, 5)]
-    [InlineData(0, 0)]
     public void DragKeepsPressedPointDuringSwing(double x, double y)
     {
         using var scene = new Scene(settings: PhysicsSettings.Interactive);
@@ -822,6 +821,38 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(scene.Engine.BeginGrab(default));
         scene.Run(2.5, _ => default);
         Assert.Equal(BodyPhase.Held, scene.Engine.Current.Phase);
+    }
+
+    [Fact]
+    public void CentralGripSpinsInBothDirections()
+    {
+        foreach (var radius in new[] { 0, 3, 6, 8, 10, 12 })
+        {
+            var turns = new List<double>();
+            for (int i = 0; i < 8; ++i)
+            foreach (int sign in new[] { -1, 1 })
+            {
+                using var scene = new Scene(settings: PhysicsSettings.Interactive);
+                var engine = scene.Engine;
+                var gesture = new PointerGesture(engine);
+                var local = new Dip(Math.Sin(i * Math.PI / 4), -Math.Cos(i * Math.PI / 4)) * radius;
+                var down = engine.SamplePose().Center + local;
+                Assert.True(gesture.Press(down));
+                Assert.Equal(GestureResult.GrabStarted, gesture.Move(0, down + new Dip(10, 0)));
+                Dip Orbit(double t) => down + new Dip(Math.Sin(t * 15), -sign * Math.Cos(t * 15)) * (140 * Math.Min(1, t / .35));
+                Assert.True((engine.SamplePose().Collar - down).Length < 0.001);
+                scene.Run(1, Orbit);
+                var held = engine.SamplePose();
+                var actual = (held.Collar - held.Center).Rotate(-held.Angle);
+                var expected = radius == 0 ? new Dip(0, -10) : local * (Math.Max(10, radius) / (double)radius);
+                Assert.True((actual - expected).Length < 0.001);
+                var angle = engine.SamplePose().Angle;
+                scene.Run(3, Orbit);
+                turns.Add(sign * (engine.SamplePose().Angle - angle) / Math.Tau);
+            }
+            Assert.InRange(turns.Min(), 6.5, 8);
+            output.WriteLine($"radius={radius} min={turns.Min():F2} max={turns.Max():F2}");
+        }
     }
 
     private sealed class Scene : IDisposable

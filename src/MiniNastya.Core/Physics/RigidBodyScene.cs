@@ -25,13 +25,24 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
 
     internal double TetherLength { get; set; }
     internal Dip GripLocal { get; private set; }
-    internal void BeginGrip(Dip point, Dip local)
+    private Dip pressedLocal, gripCorrection;
+
+    internal void BeginGrip(Dip point, Dip local, double minimumArm)
     {
-        GripLocal = local;
+        GripLocal = pressedLocal = local;
+        var radius = local.Length;
+        // Exact center has no radial direction. Bias toward the head in body space.
+        var direction = radius > 1e-6 ? local / radius : new Dip(0, -1);
+        gripCorrection = direction * Math.Max(0, minimumArm - radius);
         GripTarget = point;
         quietTime = 0;
     }
 
+    internal void AdjustGrip(double elapsed)
+    {
+        var t = Math.Clamp(elapsed / 0.1, 0, 1);
+        GripLocal = pressedLocal + gripCorrection * (t * t * (3 - 2 * t));
+    }
     internal void EndGrip()
     {
         GripTarget = null;

@@ -167,7 +167,7 @@ public sealed class PhysicsEngine : IDisposable
         takeupOffset = collar - at;
         filteredTarget = collar;
         var pressedLocal = local ?? Geometry.Collar;
-        scene.BeginGrip(collar, pressedLocal);
+        scene.BeginGrip(collar, pressedLocal, local.HasValue && Settings.ElasticGrip ? 10 : 0);
         body = scene.Read();
         localSurface = null;
         supportId = null;
@@ -263,6 +263,7 @@ public sealed class PhysicsEngine : IDisposable
         if (grab.HasValue)
         {
             heldSeconds += dt;
+            scene.AdjustGrip(heldSeconds);
             grab = ReadPointer();
             var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
             var extension = Math.Clamp(heldSeconds / 0.22, 0, 1);
