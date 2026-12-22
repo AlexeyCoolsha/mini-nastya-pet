@@ -20,6 +20,15 @@ public sealed class PointerGesture(PhysicsEngine physics)
         var pose = physics.SamplePose();
         local = visibleLocal ?? (position - pose.Center).Rotate(-pose.Angle);
         if (!local.IsPosition) return false;
+        // A flying body must feel the hand on button-down, even if the pointer
+        // stays still. Waiting for the click threshold creates a distant stale anchor.
+        var body = physics.Current;
+        if (physics.Settings.ElasticGrip && body.Phase is BodyPhase.Airborne or BodyPhase.Landing &&
+            (visibleLocal.HasValue || body.Velocity.Length > 1 || Math.Abs(body.AngularVelocity) > .1))
+        {
+            if (!physics.BeginGrab(down, local)) return false;
+            dragging = true;
+        }
         return pressed = true;
     }
 

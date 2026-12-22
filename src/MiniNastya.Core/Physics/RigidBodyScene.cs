@@ -7,6 +7,10 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
     internal readonly record struct Collision(Contact Contact, bool IsGround);
     private static readonly Dip Down = new(0, 1), Right = new(1, 0);
     private Dip center = geometry.InsideBounds(bounds, start, 0), velocity;
+    // Conservative radius for all orientations. Near any boundary use the exact contact points.
+    private readonly double extent = Math.Max(
+        Math.Max(geometry.Head.Length, geometry.CapsuleHeel.Length) + geometry.Radius,
+        Math.Max(geometry.LeftSole.Length, geometry.RightSole.Length) + geometry.FootRadius);
     private double angle, omega, quietTime;
     private Contact? ground;
     private Collision? hit;
@@ -36,6 +40,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         gripCorrection = direction * Math.Max(0, minimumArm - radius);
         GripTarget = point;
         fastVelocity = slowVelocity = default;
+        brakeWeight = 0;
         accumulatedTurn = 0;
         quietTime = 0;
     }
@@ -68,7 +73,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
     // The lag between two filtered velocities estimates signed curvature over time.
     // Straight pulls have zero cross product, even on reversal.
     private Dip fastVelocity, slowVelocity;
-    private double accumulatedTurn;
+    private double accumulatedTurn, brakeWeight;
 
     private double OrbitAcceleration(Dip speed, double dt)
     {
@@ -78,7 +83,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         var magnitude = slowVelocity.Length;
         var rate = Dip.Cross(slowVelocity, fastVelocity) / (lag * Math.Max(3600, magnitude * magnitude));
         // Require a sustained arc so a single right-angle drag cannot trigger spin.
-        if (magnitude < 40 || Math.Abs(rate) < 2 || rate * accumulatedTurn < 0)
+        if (brakeWeight > .85 || magnitude < 40 || Math.Abs(rate) < 2 || rate * accumulatedTurn < 0)
             accumulatedTurn = 0;
         if (magnitude >= 40 && Math.Abs(rate) >= 2)
             accumulatedTurn = Math.Clamp(accumulatedTurn + Math.Clamp(rate, -16, 16) * dt, -3, 3);
@@ -86,6 +91,8 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             * Math.Clamp((magnitude - 40) / 40, 0, 1)
             * Math.Clamp((900 - magnitude) / 250, 0, 1)
             * Math.Clamp((Math.Abs(rate) - 2) / 4, 0, 1);
+        // Filter memory is not input. Never spin up after the hand stops.
+        weight *= Math.Clamp(speed.Length / 90, 0, 1);
         return weight * Math.Clamp((Math.Clamp(rate, -16, 16) - omega) * 24, -190, 190);
     }
 
@@ -100,17 +107,22 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         if (CursorLimit) speed = speed.Limited(6300);
         var braking = target.HasValue && settings.ElasticGrip
             ? Math.Clamp(1 - speed.Length / 160, 0, 1) : 0;
+        // A single repeated mouse sample should not engage the full brake.
+        brakeWeight += (braking - brakeWeight) * (1 - Math.Exp(-dt / .016));
         var assist = target.HasValue && settings.ElasticGrip ? OrbitAcceleration(speed, dt) : 0;
         var h = dt / settings.SubSteps;
         for (int i = 0; i < settings.SubSteps; i++)
         {
-            var bottom = geometry.Extreme(center, angle, Down);
+            var incomingSpeed = velocity.Length;
+            var nearSupport = local is not null || !world.Platforms.IsEmpty ||
+                center.Y + extent + settings.LinearSpeedLimit * h >= world.Bounds.Bottom;
+            var bottom = nearSupport ? geometry.Extreme(center, angle, Down) : default;
             ground = null;
             if (target.HasValue)
             {
                 // Interpolate the hand across substeps without feeding its velocity into the spring.
                 Pull(cursor, settings.ElasticGrip ? default : speed, h);
-                if (braking > 0) BrakeOrbit(cursor, braking, h);
+                if (braking > 0) BrakeOrbit(cursor, brakeWeight, h);
                 cursor += speed * h;
                 GripTarget = cursor;
             }
@@ -119,13 +131,14 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             // Increase drag progressively near the spin limit, only while held.
             var excess = target.HasValue ? Math.Max(0, Math.Abs(omega) - settings.AngularSpeedLimit * 0.5) : 0;
             omega = (omega + (recovery + assist) * h) / (1 + (settings.AngularDamping + excess * 1.5) * h);
-            LimitSpeed();
+            LimitSpeed(incomingSpeed);
             center += velocity * h;
             angle += omega * h;
-            Wall("$left", Right, bounds.Left);
-            Wall("$right", Right * -1, -bounds.Right);
-            Wall("$ceiling", Down, bounds.Top);
-            Land(world, local, bottom, time + (i + 1) * h, h);
+            if (center.X - extent <= bounds.Left) Wall("$left", Right, bounds.Left);
+            if (center.X + extent >= bounds.Right) Wall("$right", Right * -1, -bounds.Right);
+            if (center.Y - extent <= bounds.Top) Wall("$ceiling", Down, bounds.Top);
+            if (nearSupport || center.Y + extent >= world.Bounds.Bottom)
+                Land(world, local, bottom, time + (i + 1) * h, h);
             // At rest both soles support the body. A single extreme point would
             // alternate between the two soles and inject a small rocking impulse.
             if (target == null && ground is { } support &&
@@ -137,7 +150,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
                 angle = Math.Round(angle / Math.Tau) * Math.Tau;
                 center += Down * (support.Point.Y - geometry.Extreme(center, angle, Down).Y);
             }
-            LimitSpeed();
+            LimitSpeed(incomingSpeed);
         }
         quietTime = target == null && ground.HasValue && velocity.Length < 0.5 && Math.Abs(omega) < 0.01
             ? quietTime + dt : 0;
@@ -165,8 +178,12 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             var inverseMass = 1 / settings.Mass + lever * lever / settings.Inertia;
             // Dissipate radial speed as the fabric folds, without a compressive spring.
             var radialSpeed = Dip.Dot(relative, axis);
-            if (length < TetherLength && radialSpeed >= 0) return;
-            var pull = stiffness * Math.Max(0, length - TetherLength) + damping * radialSpeed;
+            // Blend in dissipation across the slack boundary. No stored spring
+            // energy below rest length and no singular impulse at the hand.
+            var dampingWeight = radialSpeed < 0
+                ? Math.Clamp(length / 16, 0, 1)
+                : Math.Clamp((length - TetherLength) / 5, 0, 1);
+            var pull = stiffness * Math.Max(0, length - TetherLength) + damping * dampingWeight * radialSpeed;
             var tension = pull / ((1 + h * damping) * inverseMass);
             GripForce = axis * Math.Clamp(tension, -settings.MaxDragForce, settings.MaxDragForce);
             Impulse(arm, GripForce * h);
@@ -198,7 +215,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         omega += Dip.Cross(arm, impulse) / settings.Inertia;
     }
 
-    private void LimitSpeed()
+    private void LimitSpeed(double incomingSpeed = 0)
     {
         var limit = settings.LinearSpeedLimit;
         if (settings.ElasticGrip && GripTarget is { } hand)
@@ -208,7 +225,9 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             var distance = (hand - center - GripLocal.Rotate(angle)).Length;
             var extra = Math.Max(0, distance - settings.MaxLength);
             var approach = Math.Sqrt(2500 * 2500 + 2 * settings.MaxDragForce / settings.Mass * extra);
-            limit = Math.Min(limit, approach);
+            // Do not discard momentum on a fast catch. Allow the spring and drag
+            // to slow the body, while preventing further acceleration above the cap.
+            limit = Math.Min(limit, Math.Max(incomingSpeed, approach));
         }
         velocity = velocity.Limited(limit);
         AngularLimit |= Math.Abs(omega) > settings.AngularSpeedLimit;

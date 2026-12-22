@@ -9,6 +9,7 @@ namespace MiniNastya.App;
 internal sealed class FabricGrip
 {
     private Color dye = Top;
+    private FabricPalette? palette;
     private static readonly Color Top = Color.FromRgb(37, 32, 30);
     private static readonly Color Pants = Color.FromRgb(88, 81, 79);
     private Dip root, pull;
@@ -65,10 +66,15 @@ internal sealed class FabricGrip
             inside = FindInterior(pixels, key.Item2, key.Item3, radius);
         }
         if (inside is { } anchor)
-            (fold with { Root = pose.Map(anchor) }).Draw(dc, x, y);
+        {
+            if (palette?.Dye != fold.Dye) palette = new FabricPalette(fold.Dye);
+            (fold with { Root = pose.Map(anchor) }).Draw(dc, palette, x, y);
+        }
     }
 
-    private static Point? FindInterior(BitmapSource pixels, int cx, int cy, int r)
+    private byte[] patchPixels = [];
+
+    private Point? FindInterior(BitmapSource pixels, int cx, int cy, int r)
     {
         var reach = 20 * r;
         var left = Math.Max(0, cx - reach);
@@ -76,9 +82,16 @@ internal sealed class FabricGrip
         var width = Math.Min(pixels.PixelWidth, cx + reach + 1) - left;
         var height = Math.Min(pixels.PixelHeight, cy + reach + 1) - top;
         if (width <= 0 || height <= 0) return null;
-        var data = new byte[width * height * 4];
+        var bytes = width * height * 4;
+        if (patchPixels.Length < bytes) patchPixels = new byte[bytes];
+        var data = patchPixels;
         pixels.CopyPixels(new Int32Rect(left, top, width, height), data, width * 4, 0);
         bool Solid(int i, int j) => data[(j * width + i) * 4 + 3] >= 248;
+        var u = cx - left;
+        var v = cy - top;
+        if (u >= r && v >= r && u + r < width && v + r < height && Solid(u, v) &&
+            Solid(u - r, v) && Solid(u + r, v) && Solid(u, v - r) && Solid(u, v + r))
+            return new Point(cx + .5, cy + .5);
         Point? best = null;
         var cost = double.PositiveInfinity;
         for (var j = 0; j < height; j++)
@@ -121,6 +134,42 @@ internal sealed class FabricGrip
     }
 }
 
+// WPF can share immutable brushes and pens across all frames of a grip.
+internal sealed class FabricPalette
+{
+    internal Color Dye { get; }
+    internal Brush Cloth { get; }
+    internal Pen Edge { get; }
+    internal Brush[] Pleats { get; }
+    internal Pen Shadow { get; }
+    internal Pen Highlight { get; }
+
+    internal FabricPalette(Color dye)
+    {
+        Dye = dye;
+        Color Tone(double f) => Color.FromRgb((byte)(dye.R * f), (byte)(dye.G * f), (byte)(dye.B * f));
+        Cloth = new LinearGradientBrush
+        {
+            StartPoint = new(0, .5), EndPoint = new(1, .5),
+            GradientStops = new()
+            {
+                new(Tone(.54), 0), new(Tone(1.12), .24), new(Tone(.83), .41),
+                new(Tone(1.18), .55), new(Tone(.77), .72), new(Tone(.48), 1)
+            }
+        };
+        Edge = new Pen(new SolidColorBrush(Tone(.32)), .85);
+        Pleats = [new SolidColorBrush(Tone(.58)), new SolidColorBrush(Tone(1.39)),
+            new SolidColorBrush(Tone(.54)), new SolidColorBrush(Tone(1.21)), new SolidColorBrush(Tone(.49))];
+        Shadow = new Pen(new SolidColorBrush(Color.FromArgb(95, 10, 7, 8)), .65);
+        Highlight = new Pen(new SolidColorBrush(Tone(1.34)), .54);
+        Cloth.Freeze();
+        Edge.Freeze();
+        foreach (var brush in Pleats) brush.Freeze();
+        Shadow.Freeze();
+        Highlight.Freeze();
+    }
+}
+
 internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, Color Dye)
 {
     internal Rect Bounds
@@ -134,7 +183,7 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
     }
 
     // Work in DIP along the pull axis. Only the free middle bows under gravity.
-    internal void Draw(DrawingContext dc, double x = 0, double y = 0)
+    internal void Draw(DrawingContext dc, FabricPalette palette, double x = 0, double y = 0)
     {
         var axis = Tip - Root;
         var length = axis.Length / Scale;
@@ -146,18 +195,6 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
         var sag = -axis.X * Math.Min(11, length * .18) * (1 - tension);
         dc.PushTransform(new MatrixTransform(axis.Y * Scale, -axis.X * Scale,
             axis.X * Scale, axis.Y * Scale, Root.X - x, Root.Y - y));
-        var dye = Dye;
-        Color Tone(double f) => Color.FromRgb((byte)(dye.R * f), (byte)(dye.G * f), (byte)(dye.B * f));
-        var cloth = new LinearGradientBrush
-        {
-            StartPoint = new(0, .5), EndPoint = new(1, .5),
-            GradientStops = new()
-            {
-                new(Tone(.54), 0), new(Tone(1.12), .24), new(Tone(.83), .41),
-                new(Tone(1.18), .55), new(Tone(.77), .72), new(Tone(.48), 1)
-            }
-        };
-
         var shell = new StreamGeometry();
         using (var path = shell.Open())
         {
@@ -173,7 +210,7 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
                 new(w * .83, 0), true, true);
             path.BezierTo(new(w, -w), new(-w, -w), new(-w * .83, 0), true, true);
         }
-        dc.DrawGeometry(cloth, new Pen(new SolidColorBrush(Tone(.32)), .85), shell);
+        dc.DrawGeometry(palette.Cloth, palette.Edge, shell);
         // Uneven folds converge at the pinch. The ridges taper rather than scaling like a texture.
         void Pleat(double side, double width, double end, Brush brush)
         {
@@ -189,10 +226,10 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
             dc.DrawGeometry(brush, null, crease);
         }
         dc.PushClip(shell);
-        Pleat(-.68, w * .28, .82, new SolidColorBrush(Tone(.58)));
-        Pleat(-.36, w * .21, .94, new SolidColorBrush(Tone(1.39)));
-        Pleat(.06, w * .3, .87, new SolidColorBrush(Tone(.54)));
-        Pleat(.4, w * .14, .68, new SolidColorBrush(Tone(1.21)));
+        Pleat(-.68, w * .28, .82, palette.Pleats[0]);
+        Pleat(-.36, w * .21, .94, palette.Pleats[1]);
+        Pleat(.06, w * .3, .87, palette.Pleats[2]);
+        Pleat(.4, w * .14, .68, palette.Pleats[3]);
         // A short diagonal tuck where the fingers compress the cloth.
         var tuck = new StreamGeometry();
         using (var path = tuck.Open())
@@ -201,10 +238,9 @@ internal readonly record struct FabricFold(Point Root, Point Tip, double Scale, 
             path.QuadraticBezierTo(new(0, length - 1.67 * tip), new(.82 * tip, length - 1.63 * tip), true, true);
             path.QuadraticBezierTo(new(-tip, length - 1.45 * tip), new(-tip, length - 2.8 * tip), true, true);
         }
-        dc.DrawGeometry(new SolidColorBrush(Tone(.49)), null, tuck);
-        var shadow = new SolidColorBrush(Color.FromArgb(95, 10, 7, 8));
-        dc.DrawLine(new Pen(shadow, .65), new(-tip, length - 1.85 * tip), new(.54 * tip, length - 1.36 * tip));
-        dc.DrawLine(new Pen(new SolidColorBrush(Tone(1.34)), .54),
+        dc.DrawGeometry(palette.Pleats[4], null, tuck);
+        dc.DrawLine(palette.Shadow, new(-tip, length - 1.85 * tip), new(.54 * tip, length - 1.36 * tip));
+        dc.DrawLine(palette.Highlight,
             new(-.46 * tip, length - 1.45 * tip), new(.58 * tip, length - 1.13 * tip));
         dc.Pop();
         dc.Pop();

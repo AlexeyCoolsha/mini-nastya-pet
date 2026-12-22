@@ -183,8 +183,9 @@ internal sealed class CharacterLayer : IDisposable
         if (raster is null || raster.PixelWidth < width || raster.PixelHeight < height ||
             (long)raster.PixelWidth * raster.PixelHeight > 8L * width * height)
         {
-            var side = Math.Max(width, height);
-            if ((long)side * side <= 8 * 1024 * 1024)
+            // Small increases in rotated bounds should not allocate a bitmap on every frame.
+            var side = (Math.Max(width, height) + 15) & ~15;
+            if (side <= 2 * Math.Min(width, height) && (long)side * side <= 8 * 1024 * 1024)
                 width = height = side;
             raster = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         }

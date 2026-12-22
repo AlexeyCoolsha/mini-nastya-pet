@@ -128,11 +128,13 @@ public sealed record BodyGeometry
 
     internal Dip Extreme(Dip center, double angle, Dip direction)
     {
-        var head = Head.Rotate(angle);
-        var heel = CapsuleHeel.Rotate(angle);
+        var (sin, cos) = Math.SinCos(angle);
+        Dip Rotate(Dip p) => new(p.X * cos - p.Y * sin, p.X * sin + p.Y * cos);
+        var head = Rotate(Head);
+        var heel = Rotate(CapsuleHeel);
         var capsule = (Dip.Dot(head, direction) > Dip.Dot(heel, direction) ? head : heel) + direction * Radius;
-        var left = LeftSole.Rotate(angle);
-        var right = RightSole.Rotate(angle);
+        var left = Rotate(LeftSole);
+        var right = Rotate(RightSole);
         var soles = (Dip.Dot(left, direction) > Dip.Dot(right, direction) ? left : right) + direction * FootRadius;
         return center + (Dip.Dot(capsule, direction) > Dip.Dot(soles, direction) ? capsule : soles);
     }

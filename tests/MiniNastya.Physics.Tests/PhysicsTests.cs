@@ -894,6 +894,75 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
             _ => Assert.True(Math.Abs(scene.Engine.SamplePose().Angle - angle) < Math.PI));
     }
 
+    [Theory]
+    [InlineData(32, 0)]
+    [InlineData(135, 0)]
+    [InlineData(250, 13)]
+    public void CatchInFlightBrakesImmediatelyWithoutWaitingForDrag(int gap, int side)
+    {
+        var world = new WorldSnapshot(new Arena(-900, -4500, 900, 0));
+        var settings = PhysicsSettings.Interactive with { LinearDamping = 0 };
+        using var engine = new PhysicsEngine(new(0, -3700), world, settings);
+        engine.ResetClock(0);
+        var tick = 0;
+        void Step() => engine.AdvanceTo(++tick * settings.TimeStep, world);
+        while (engine.SamplePose().ContactPoint.Y < -gap && tick < 320) Step();
+        var before = engine.Current;
+        Assert.True(before.Velocity.Y > 2900);
+        var hand = before.Center + new Dip(side, -30);
+        var gesture = new PointerGesture(engine);
+        Assert.True(gesture.Press(hand));
+        Assert.True(gesture.IsDragging);
+        Assert.Equal(before.Center, engine.Current.Center);
+        Assert.Equal(before.Velocity, engine.Current.Velocity);
+        var previous = before.Center;
+        double maxStep = 0;
+        for (int i = 0; i < 120; i++)
+        {
+            // No move event until long after the old click threshold would have failed.
+            if (i == 36) gesture.Move(tick * settings.TimeStep, hand + new Dip(8, 0));
+            Step();
+            if (i == 0 && gap > 100)
+                Assert.InRange(engine.Current.Velocity.Y, before.Velocity.Y - 650, before.Velocity.Y);
+            maxStep = Math.Max(maxStep, (engine.Current.Center - previous).Length);
+            Assert.True(engine.SamplePose().ContactPoint.Y <= .001);
+            Assert.Equal(BodyPhase.Held, engine.Current.Phase);
+            previous = engine.Current.Center;
+        }
+        output.WriteLine($"catch={gap} speed={before.Velocity.Y:F1} maxStep={maxStep:F2}");
+        Assert.True(maxStep <= before.Velocity.Y * settings.TimeStep + .1);
+        Assert.Equal(GestureResult.Released, gesture.Release());
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(144)]
+    [InlineData(240)]
+    public void FastLandingDoesNotRewindTheRenderedBody(int hz)
+    {
+        var world = new WorldSnapshot(new Arena(-900, -4500, 900, 0));
+        using var engine = new PhysicsEngine(new(0, -3700), world,
+            PhysicsSettings.Interactive with { LinearDamping = 0 });
+        engine.ResetClock(0);
+        var previous = engine.SamplePose();
+        for (int i = 1; i <= 3 * hz; i++)
+        {
+            double now = (double)i / hz;
+            engine.AdvanceTo(now, world);
+            var shown = engine.SamplePose(now);
+            if (engine.Current.Phase == BodyPhase.Landing)
+            {
+                var rise = previous.Center.Y - shown.Center.Y;
+                output.WriteLine($"landing={hz} rise={rise:F2} speed={engine.Current.Velocity.Y:F1}");
+                Assert.True(rise <= Math.Max(0, -engine.Current.Velocity.Y) / hz + 1);
+                Assert.True(shown.Center.Y >= engine.Current.Center.Y - Math.Abs(engine.Current.Velocity.Y) * engine.Settings.TimeStep - .1);
+                return;
+            }
+            previous = shown;
+        }
+        Assert.Fail("Floor contact was missed.");
+    }
+
     private sealed class Scene : IDisposable
     {
         private readonly WorldSnapshot world;

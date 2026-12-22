@@ -167,7 +167,7 @@ public sealed class PhysicsEngine : IDisposable
         takeupOffset = collar - at;
         filteredTarget = collar;
         var pressedLocal = local ?? Geometry.Collar;
-        scene.BeginGrip(collar, pressedLocal, local.HasValue && Settings.ElasticGrip ? 10 : 0);
+        scene.BeginGrip(Settings.ElasticGrip ? at : collar, pressedLocal, local.HasValue && Settings.ElasticGrip ? 10 : 0);
         body = scene.Read();
         localSurface = null;
         supportId = null;
@@ -229,9 +229,9 @@ public sealed class PhysicsEngine : IDisposable
             : Interpolation;
         var p = Previous.Center + (Current.Center - Previous.Center) * alpha;
         var a = Previous.Angle + (Current.Angle - Previous.Angle) * alpha;
-        if (grab.HasValue || Current.Phase == BodyPhase.Airborne)
+        if (grab.HasValue || Current.Phase is BodyPhase.Airborne or BodyPhase.Landing)
         {
-            // Keep the same presentation clock through release. Never feed prediction into simulation.
+            // Keep the same presentation clock through release and bounce. Never feed prediction into simulation.
             var residual = alpha * Settings.TimeStep;
             a = Current.Angle + Current.AngularVelocity * residual;
             p = Geometry.InsideBounds(world.Bounds, Current.Center + Current.Velocity * residual, a);
@@ -352,6 +352,7 @@ public sealed class PhysicsEngine : IDisposable
         if (phase == BodyPhase.Airborne && (impact ?? ground) is { } landing)
         {
             contact = landing;
+            sinceLanding = 0;
             stage = LandingStage.Cushioning;
             ChangePhase(BodyPhase.Landing);
             Publish(PhysicsEventKind.ContactBegin);
