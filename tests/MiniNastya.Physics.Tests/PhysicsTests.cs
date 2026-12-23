@@ -1037,6 +1037,39 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(125)]
+    [InlineData(500)]
+    [InlineData(1000)]
+    public void AlternatingCornersDoNotWindUpTheFabric(int mouseHz)
+    {
+        using var engine = new PhysicsEngine(default, Open, PhysicsSettings.Interactive);
+        engine.ResetClock(0);
+        Assert.True(engine.BeginGrab(engine.Geometry.Collar));
+        var packet = 0;
+        double start = 0, peakLength = 0;
+        for (int step = 1; step <= 7 * 120; step++)
+        {
+            while ((packet + 1) * 120 <= step * mouseHz)
+            {
+                var t = ++packet / (double)mouseHz;
+                var u = Math.Max(0, t - 3);
+                var offset = new Dip(220 * u, 80 - Math.Abs((780 * u + 80) % 320 - 160));
+                Assert.True(engine.SamplePointer(t, engine.Geometry.Collar + offset));
+            }
+            engine.AdvanceTo(step / 120.0, Open);
+            if (step == 3 * 120) start = engine.Current.Angle;
+            var state = engine.Current;
+            Assert.Equal(BodyPhase.Held, state.Phase);
+            Assert.True(state.ClothForce.Length <= engine.Settings.MaxDragForce + 1e-6);
+            peakLength = Math.Max(peakLength, state.ClothLength);
+        }
+        Assert.True(peakLength <= engine.Settings.MaxLength);
+        Assert.True(Math.Abs(engine.Current.Angle - start) < Math.Tau);
+    }
+
     [Fact]
     public void InputBurstAndHitchRetainRecentSamplesWithoutUsingTheFuture()
     {

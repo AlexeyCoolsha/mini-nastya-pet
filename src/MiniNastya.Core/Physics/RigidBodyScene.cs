@@ -133,6 +133,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         // A single repeated mouse sample should not engage the full brake.
         brakeWeight += (braking - brakeWeight) * (1 - Math.Exp(-dt / .016));
         var assist = target.HasValue && settings.ElasticGrip ? OrbitAcceleration(measuredVelocity, dt) : 0;
+        var pointerVelocity = measuredVelocity.Limited(settings.LinearSpeedLimit);
         var h = dt / settings.SubSteps;
         var axial = settings.ElasticGrip && target.HasValue
             ? (1 - Math.Clamp(Math.Abs(arc) / .55, 0, 1)) * Math.Clamp(fastVelocity.Length / 300, 0, 1)
@@ -147,7 +148,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             if (target.HasValue)
             {
                 if (TransferProgress < 1) AdjustGrip(heldSeconds - dt + (i + 1) * h);
-                Pull(cursor, settings.ElasticGrip ? fastVelocity * (.25 * (1 - braking)) : speed, h);
+                Pull(cursor, settings.ElasticGrip ? fastVelocity * (.25 * (1 - braking)) : speed, h, pointerVelocity);
                 if (braking > 0) BrakeOrbit(cursor, brakeWeight, h);
                 cursor += speed * h;
                 GripTarget = settings.ElasticGrip && i + 1 == settings.SubSteps ? target : cursor;
@@ -190,7 +191,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
 
     // Solve the spring at the pressed point in radial and tangential directions.
     // The tangential impulse accelerates both the center and the rotation.
-    private void Pull(Dip cursor, Dip dampingReference, double h)
+    private void Pull(Dip cursor, Dip dampingReference, double h, Dip pointerVelocity)
     {
         var arm = GripLocal.Rotate(angle);
         var tangent = arm.Perpendicular();
@@ -214,6 +215,14 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             var taut = Math.Clamp((length - TetherLength) / settings.StretchLimit, 0, 1);
             var sliding = TransferProgress < 1 ? anchorVelocity.Rotate(angle) : default;
             var radialSpeed = Dip.Dot(relative - sliding + dampingReference * (3 * taut * taut), axis);
+            // The radial stopping distance v²/(2a) estimates how much stretch a
+            // reversal will consume before the capped force can arrest the slip.
+            // Trust the measured hand velocity as that distance or the actual
+            // strain grows. Keep a compliant response at ordinary speeds.
+            var slip = Dip.Dot(pointerVelocity - velocity - tangent * omega - sliding, axis);
+            var stoppingDistance = slip * slip / (2 * inverseMass * settings.MaxDragForce);
+            var speedRatio = Math.Sqrt(Math.Min(1, stoppingDistance / settings.StretchLimit));
+            radialSpeed += Math.Max(speedRatio, taut * taut) * (slip - radialSpeed);
             // Blend in dissipation across the slack boundary. No stored spring
             // energy below rest length and no singular impulse at the hand.
             var dampingWeight = radialSpeed < 0
