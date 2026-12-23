@@ -18,10 +18,12 @@ public sealed record PhysicsSettings
         RestLength = 48,
         StretchLimit = 100,
         ElasticGrip = true,
+        TransferToCollar = true,
         PointerSmoothing = 0.016
     };
 
     public bool ElasticGrip { get; init; }
+    public bool TransferToCollar { get; init; }
     public double PointerSmoothing { get; init; } = 0.032;
     public double Mass { get; init; } = 1;
     public double Inertia { get; init; } = 1250;

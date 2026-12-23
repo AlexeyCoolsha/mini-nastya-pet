@@ -29,7 +29,9 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
 
     internal double TetherLength { get; set; }
     internal Dip GripLocal { get; private set; }
-    private Dip pressedLocal, gripCorrection;
+    private Dip pressedLocal, gripCorrection, anchorVelocity;
+    private double transferDuration;
+    internal double TransferProgress { get; private set; }
 
     internal void BeginGrip(Dip point, Dip local, double minimumArm)
     {
@@ -37,18 +39,26 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         var radius = local.Length;
         // Exact center has no radial direction. Bias toward the head in body space.
         var direction = radius > 1e-6 ? local / radius : new Dip(0, -1);
-        gripCorrection = direction * Math.Max(0, minimumArm - radius);
+        gripCorrection = settings.TransferToCollar && settings.ElasticGrip
+            ? geometry.Collar - local : direction * Math.Max(0, minimumArm - radius);
+        // Long transfers (e.g. from a shoe) take longer. No retargeting on button up.
+        transferDuration = settings.TransferToCollar ? Math.Clamp(gripCorrection.Length / 350, .16, .30) : .1;
+        TransferProgress = gripCorrection.Length < 1e-6 ? 1 : 0;
+        anchorVelocity = default;
         GripTarget = point;
         fastVelocity = slowVelocity = default;
         brakeWeight = 0;
-        accumulatedTurn = 0;
+        arc = accumulatedTurn = 0;
         quietTime = 0;
     }
 
     internal void AdjustGrip(double elapsed)
     {
-        var t = Math.Clamp(elapsed / 0.1, 0, 1);
-        GripLocal = pressedLocal + gripCorrection * (t * t * (3 - 2 * t));
+        var t = Math.Clamp(elapsed / transferDuration, 0, 1);
+        TransferProgress = gripCorrection.Length < 1e-6 ? 1 : t * t * (3 - 2 * t);
+        GripLocal = pressedLocal + gripCorrection * TransferProgress;
+        // Local sliding speed only enters the dashpot, never the body's release velocity.
+        anchorVelocity = gripCorrection * (6 * t * (1 - t) / transferDuration);
     }
     internal void EndGrip()
     {
@@ -73,31 +83,36 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
     // The lag between two filtered velocities estimates signed curvature over time.
     // Straight pulls have zero cross product, even on reversal.
     private Dip fastVelocity, slowVelocity;
-    private double accumulatedTurn, brakeWeight;
+    private double accumulatedTurn, brakeWeight, arc;
 
     private double OrbitAcceleration(Dip speed, double dt)
     {
         const double lag = 0.09;
-        fastVelocity += (speed - fastVelocity) * (1 - Math.Exp(-dt / 0.035));
+        // A remote desktop warp must not populate the velocity filter for several frames.
+        fastVelocity += (speed.Limited(settings.LinearSpeedLimit * 2) - fastVelocity) * (1 - Math.Exp(-dt / 0.035));
         slowVelocity += (fastVelocity - slowVelocity) * (1 - Math.Exp(-dt / lag));
         var magnitude = slowVelocity.Length;
         var rate = Dip.Cross(slowVelocity, fastVelocity) / (lag * Math.Max(3600, magnitude * magnitude));
         // Require a sustained arc so a single right-angle drag cannot trigger spin.
-        if (brakeWeight > .85 || magnitude < 40 || Math.Abs(rate) < 2 || rate * accumulatedTurn < 0)
+        // A collinear reversal has large acceleration but sweeps no area.
+        // Track the recent signed arc separately from the compact-orbit assist.
+        var curvature = Math.Clamp(rate, -16, 16) * Math.Clamp(magnitude / 60, 0, 1);
+        arc = arc * Math.Exp(-dt / .22) + curvature * dt;
+        if (brakeWeight > .85 || magnitude < 24 || Math.Abs(rate) < 1.5 || rate * accumulatedTurn < 0)
             accumulatedTurn = 0;
-        if (magnitude >= 40 && Math.Abs(rate) >= 2)
+        if (magnitude >= 24 && Math.Abs(rate) >= 1.5)
             accumulatedTurn = Math.Clamp(accumulatedTurn + Math.Clamp(rate, -16, 16) * dt, -3, 3);
         var weight = Math.Clamp(Math.Abs(accumulatedTurn) - 2, 0, 1)
-            * Math.Clamp((magnitude - 40) / 40, 0, 1)
+            * Math.Clamp((magnitude - 24) / 28, 0, 1)
             * Math.Clamp((900 - magnitude) / 250, 0, 1)
-            * Math.Clamp((Math.Abs(rate) - 2) / 4, 0, 1);
+            * Math.Clamp((Math.Abs(rate) - 1.5) / 2.5, 0, 1);
         // Filter memory is not input. Never spin up after the hand stops.
-        weight *= Math.Clamp(speed.Length / 90, 0, 1);
+        weight *= Math.Clamp(speed.Length / 50, 0, 1);
         return weight * Math.Clamp((Math.Clamp(rate, -16, 16) - omega) * 24, -190, 190);
     }
 
     internal void Step(WorldSnapshot world, Surface? local, double time, double dt, Dip? target,
-        double recovery, double drive)
+        double recovery, double drive, double heldSeconds)
     {
         hit = null;
         AngularLimit = CursorLimit = false;
@@ -111,6 +126,9 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         brakeWeight += (braking - brakeWeight) * (1 - Math.Exp(-dt / .016));
         var assist = target.HasValue && settings.ElasticGrip ? OrbitAcceleration(speed, dt) : 0;
         var h = dt / settings.SubSteps;
+        var axial = settings.ElasticGrip && target.HasValue
+            ? (1 - Math.Clamp(Math.Abs(arc) / .55, 0, 1)) * Math.Clamp(fastVelocity.Length / 300, 0, 1)
+            : 0;
         for (int i = 0; i < settings.SubSteps; i++)
         {
             var incomingSpeed = velocity.Length;
@@ -120,17 +138,20 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             ground = null;
             if (target.HasValue)
             {
-                // Interpolate the hand across substeps without feeding its velocity into the spring.
-                Pull(cursor, settings.ElasticGrip ? default : speed, h);
+                AdjustGrip(heldSeconds - dt + (i + 1) * h);
+                Pull(cursor, settings.ElasticGrip ? fastVelocity * (.25 * (1 - braking)) : speed, h);
                 if (braking > 0) BrakeOrbit(cursor, brakeWeight, h);
                 cursor += speed * h;
-                GripTarget = cursor;
+                GripTarget = settings.ElasticGrip && i + 1 == settings.SubSteps ? target : cursor;
             }
             var drag = settings.LinearDamping + (target.HasValue && settings.ElasticGrip ? 2.1 : 0);
             velocity = (velocity + new Dip(drive, settings.Gravity) * h) / (1 + drag * h);
             // Increase drag progressively near the spin limit, only while held.
             var excess = target.HasValue ? Math.Max(0, Math.Abs(omega) - settings.AngularSpeedLimit * 0.5) : 0;
-            omega = (omega + (recovery + assist) * h) / (1 + (settings.AngularDamping + excess * 1.5) * h);
+            // Fabric shear dissipates fast axial swings. This torque can only
+            // remove energy, has no target angle and fades on sustained arcs.
+            var shear = axial * Math.Max(0, Math.Abs(omega) - 2.5) * 12;
+            omega = (omega + (recovery + assist) * h) / (1 + (settings.AngularDamping + excess * 1.5 + shear) * h);
             LimitSpeed(incomingSpeed);
             center += velocity * h;
             angle += omega * h;
@@ -177,7 +198,10 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             var lever = Dip.Cross(arm, axis);
             var inverseMass = 1 / settings.Mass + lever * lever / settings.Inertia;
             // Dissipate radial speed as the fabric folds, without a compressive spring.
-            var radialSpeed = Dip.Dot(relative, axis);
+            // As the seam reaches its strain limit, damp relative to the moving hand.
+            // At ordinary loads most of the inertial lag remains.
+            var taut = Math.Clamp((length - TetherLength) / settings.StretchLimit, 0, 1);
+            var radialSpeed = Dip.Dot(relative - anchorVelocity.Rotate(angle) + dampingReference * (3 * taut * taut), axis);
             // Blend in dissipation across the slack boundary. No stored spring
             // energy below rest length and no singular impulse at the hand.
             var dampingWeight = radialSpeed < 0

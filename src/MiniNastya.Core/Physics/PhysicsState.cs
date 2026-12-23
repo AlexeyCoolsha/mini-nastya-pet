@@ -32,11 +32,17 @@ public readonly record struct PhysicsState(
     double ClothLength, double Stretch, Contact? Contact, string? SupportId, double Dizziness, Reaction Reaction,
     long ClockwiseTurns, long CounterclockwiseTurns, int ConsecutiveTurns, PoseSignals Pose, bool Sleeping)
 {
+    // Tangent of the lower body's small relative bend. Render only, never a collider.
+    public double LegShear { get; init; }
     public double ResidualSpeed => Velocity.Length;
     public double RenderAngle => Math.IEEERemainder(Angle, Math.Tau);
 }
 
-public readonly record struct PhysicsPose(Dip Center, double Angle, Dip? Grab, Dip Collar, Dip ContactPoint);
+public readonly record struct PhysicsPose(Dip Center, double Angle, Dip? Grab, Dip Collar, Dip ContactPoint)
+{
+    public double LegShear { get; init; }
+    public double FabricLimit { get; init; }
+}
 
 public readonly record struct PhysicsStepObservation(long Step, double Time, PhysicsState State, Dip? JointTarget,
     Dip? RestTarget, Dip? LatestPointer, double? PointerTime, Contact? Hit, bool AngularLimit, bool CursorLimit,

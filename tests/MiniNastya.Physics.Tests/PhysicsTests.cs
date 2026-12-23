@@ -657,7 +657,7 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
     [InlineData(15, 5)]
     public void DragKeepsPressedPointDuringSwing(double x, double y)
     {
-        using var scene = new Scene(settings: PhysicsSettings.Interactive);
+        using var scene = new Scene(settings: PhysicsSettings.Interactive with { TransferToCollar = false });
         var engine = scene.Engine;
         var gesture = new PointerGesture(engine);
         var before = engine.SamplePose();
@@ -844,7 +844,7 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
                 scene.Run(1, Orbit);
                 var held = engine.SamplePose();
                 var actual = (held.Collar - held.Center).Rotate(-held.Angle);
-                var expected = radius == 0 ? new Dip(0, -10) : local * (Math.Max(10, radius) / (double)radius);
+                var expected = engine.Geometry.Collar;
                 Assert.True((actual - expected).Length < 0.001);
                 var angle = engine.SamplePose().Angle;
                 scene.Run(3, Orbit);
@@ -861,7 +861,7 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
     [InlineData(40, 8)]
     [InlineData(60, 10)]
     [InlineData(80, 12)]
-    public void CompactOrbitFromInvertedHang(int radius, int rate)
+    public void CompactOrbitAfterCollarTransfer(int radius, int rate)
     {
         foreach (var sign in new[] { -1, 1 })
         {
@@ -961,6 +961,205 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
             previous = shown;
         }
         Assert.Fail("Floor contact was missed.");
+    }
+
+    [Theory]
+    [InlineData(0, -60)]
+    [InlineData(-18, 8)]
+    [InlineData(0, 0)]
+    [InlineData(0, 64)]
+    public void TransferSlidesInTheBodyWithoutApplyingAReleaseImpulse(int x, int y)
+    {
+        foreach (var releaseStep in new[] { 1, 10, 20, 40 })
+        {
+            using var e = new PhysicsEngine(default, Open, PhysicsSettings.Interactive);
+            e.ResetClock(0);
+            var grip = new PointerGesture(e);
+            var local = new Dip(x, y);
+            var previous = local;
+            Assert.True(grip.Press(local, local));
+            Assert.True(grip.IsDragging);
+            for (int i = 1; i <= releaseStep; i++)
+            {
+                double time = i / 120.0;
+                grip.Move(time, local + new Dip(time * 180, -time * 320));
+                e.AdvanceTo(time, Open);
+                var state = e.Current;
+                var at = (state.Collar.Position - state.Center).Rotate(-state.Angle);
+                Assert.InRange((at - previous).Length, 0, 4.5);
+                Assert.True((at - e.Geometry.Collar).Length <= (previous - e.Geometry.Collar).Length + 1e-8);
+                previous = at;
+            }
+            if (releaseStep == 40) Assert.True((previous - e.Geometry.Collar).Length < .001);
+            var held = e.Current;
+            Assert.Equal(GestureResult.Released, grip.Release());
+            Assert.Equal(held.Center, e.Current.Center);
+            Assert.Equal(held.Angle, e.Current.Angle);
+            Assert.Equal(held.Velocity, e.Current.Velocity);
+            Assert.Equal(held.AngularMomentum, e.Current.AngularMomentum);
+            Assert.Null(e.JointTarget);
+        }
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(125)]
+    [InlineData(500)]
+    [InlineData(1000)]
+    public void ReciprocatingInputKeepsVerticalSwingWithoutContinuousTurns(int mouse)
+    {
+        foreach (bool abrupt in new[] { false, true })
+        {
+            using var e = new PhysicsEngine(default, Open, PhysicsSettings.Interactive);
+            e.ResetClock(0);
+            Assert.True(e.BeginGrab(e.Geometry.Collar));
+            double low = 900, high = -900, peak = 0;
+            int k = 0;
+            for (int i = 1; i <= 14 * 120; i++)
+            {
+                while (k * 120 < i * mouse)
+                {
+                    var t = ++k / (double)mouse;
+                    var u = Math.Clamp(t - 3, 0, 4);
+                    var x = abrupt ? 400 - Math.Abs((2400 * u + 400) % 1600 - 800) : 240 * Math.Sin(6 * u);
+                    Assert.True(e.SamplePointer(t, e.Geometry.Collar + new Dip(x, 0)));
+                }
+                e.AdvanceTo(i / 120.0, Open);
+                if (i <= 360 || i > 840) continue;
+                peak = Math.Max(peak, Math.Abs(e.Current.Angle));
+                low = Math.Min(low, e.Current.Center.Y);
+                high = Math.Max(high, e.Current.Center.Y);
+            }
+            Assert.InRange(peak, .2, Math.Tau);
+            Assert.True(high - low > 25);
+            Assert.True(e.Current.Velocity.Length < 1 && Math.Abs(e.Current.AngularVelocity) < .05);
+        }
+    }
+
+    [Fact]
+    public void InputBurstAndHitchRetainRecentSamplesWithoutUsingTheFuture()
+    {
+        using var e = new PhysicsEngine(default, Open, PhysicsSettings.Interactive);
+        e.ResetClock(0);
+        Assert.True(e.BeginGrab(default));
+        for (int i = 1; i <= 8000; i++) Assert.True(e.SamplePointer(i / 8000.0, new(i / 8.0, 0)));
+        Assert.Equal(1024, e.PendingPointerSamples);
+        Assert.Equal(6976, e.DiscardedPointerSamples);
+        var observations = new List<PhysicsStepObservation>();
+        e.StepObserved += observations.Add;
+        Assert.Equal(6, e.AdvanceTo(1, Open));
+        foreach (var observation in observations)
+        {
+            Assert.True(observation.PointerTime <= observation.Time + 1e-9);
+            Assert.Equal(1000 * observation.Time, observation.State.Grab!.Value.X, 6);
+            Assert.Equal(BodyPhase.Held, observation.State.Phase);
+        }
+        Assert.Equal(0, e.PendingPointerSamples);
+        Assert.False(e.SamplePointer(.2, default));
+        Assert.False(e.SamplePointer(1, new(double.PositiveInfinity, 0)));
+        Assert.True(e.Release(CancelReason.FocusLost));
+        Assert.False(e.Release());
+    }
+
+    [Theory]
+    [InlineData(231226)]
+    [InlineData(20261222)]
+    public void MixedStressResizesHitchesAndRepeatedCatches(int seed)
+    {
+        var random = new Random(seed);
+        var world = Open;
+        using var e = new PhysicsEngine(default, world, PhysicsSettings.Interactive);
+        e.ResetClock(0);
+        var gesture = new PointerGesture(e);
+        double t = 0;
+        int caught = 0;
+        for (int i = 0; i < 30000; i++)
+        {
+            t += i % 313 == 0 ? .8 : random.Next(1, 36) * .001;
+            if (i % 791 == 0)
+                world = new(new(-1100, -900, random.Next(300, 1200), random.Next(250, 900)), topology: i);
+            if (!gesture.IsPressed && random.NextDouble() < .15)
+            {
+                var pose = e.SamplePose();
+                var local = new Dip(random.Next(-14, 15), random.Next(-60, 61));
+                Assert.True(gesture.Press(pose.Center + local.Rotate(pose.Angle), local));
+                caught++;
+            }
+            if (gesture.IsPressed && i % 11 != 0)
+                gesture.Move(t, new(random.Next(-1400, 1400), random.Next(-1100, 1000)));
+            Assert.InRange(e.AdvanceTo(t, world), 0, PhysicsEngine.MaxStepsPerUpdate);
+            var s = e.Current;
+            Assert.True(s.Center.IsPosition && double.IsFinite(s.Angle + s.AngularAcceleration + s.ClothForce.Length));
+            Assert.True(s.Velocity.Length <= e.Settings.LinearSpeedLimit + 1e-7);
+            Assert.InRange(Math.Abs(s.AngularVelocity), 0, e.Settings.AngularSpeedLimit);
+            Assert.True((e.Geometry.InsideBounds(world.Bounds, s.Center, s.Angle) - s.Center).Length < 1e-6);
+            Assert.Equal(gesture.IsDragging, s.Phase == BodyPhase.Held);
+            if (i % 173 == 0) gesture.Cancel(CancelReason.Suspended);
+            else if (random.NextDouble() < .04) gesture.Release();
+            while (e.TryReadEvent(out _)) { }
+        }
+        Assert.True(caught > 900);
+        Assert.Equal(0, e.DiscardedEvents);
+    }
+
+    [Fact]
+    public void ThrowsAndCatchesRemainContinuousOnEverySideOfTheApex()
+    {
+        foreach (var phase in new[] { -1, 0, 1 })
+        {
+            using var e = new PhysicsEngine(new(0, 0), Open, PhysicsSettings.Interactive);
+            e.ResetClock(0);
+            var grip = new PointerGesture(e);
+            var down = e.Geometry.Collar;
+            Assert.True(grip.Press(down, down));
+            int i = 0;
+            void Step() => e.AdvanceTo(++i / 120.0, Open);
+            for (; i < 180;)
+            {
+                var t = (i + 1) / 120.0;
+                grip.Move(t, down + new Dip(350, -850) * Math.Max(0, t - 1.25));
+                Step();
+            }
+            Assert.Equal(GestureResult.Released, grip.Release());
+            Assert.True(e.Current.Velocity.Y < -300);
+            if (phase >= 0)
+                while (e.Current.Velocity.Y < phase * 150 && i < 420) Step();
+            var before = e.Current;
+            Assert.Equal(BodyPhase.Airborne, before.Phase);
+            if (phase == 0) Assert.InRange(before.Velocity.Y, 0, 12);
+            var local = new Dip(11, 42);
+            Assert.True(grip.Press(before.Center + local.Rotate(before.Angle), local));
+            Assert.Equal(BodyPhase.Held, e.Current.Phase);
+            Assert.Equal(before.Velocity, e.Current.Velocity);
+            Assert.Equal(before.AngularVelocity, e.Current.AngularVelocity);
+            Assert.Equal(before.Center, e.Current.Center);
+            Assert.Equal(before.Angle, e.Current.Angle);
+            Step();
+            Assert.True((e.Current.Center - before.Center).Length < 20);
+        }
+    }
+
+    [Fact]
+    public void LowerBodyLagsAndRelaxesWithoutChangingTheRigidFrame()
+    {
+        using var e = new PhysicsEngine(default, Open, PhysicsSettings.Interactive);
+        e.ResetClock(0);
+        Assert.True(e.BeginGrab(default));
+        double max = 0;
+        for (int i = 1; i <= 360; i++)
+        {
+            var t = i / 120.0;
+            if (i <= 240) e.SamplePointer(t, new(130 * Math.Sin(t * 11), 0));
+            else if (i == 241) e.Release();
+            e.AdvanceTo(t, Open);
+            var pose = e.SamplePose();
+            Assert.InRange(Math.Abs(pose.LegShear), 0, .1);
+            max = Math.Max(max, Math.Abs(pose.LegShear));
+            Assert.Equal(e.Current.Center, e.SamplePose(0).Center);
+        }
+        Assert.True(max > .01);
+        Assert.Equal(0, e.SamplePose().LegShear, 5);
     }
 
     private sealed class Scene : IDisposable

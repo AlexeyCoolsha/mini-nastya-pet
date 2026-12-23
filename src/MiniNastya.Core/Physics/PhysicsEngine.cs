@@ -23,6 +23,7 @@ public sealed class PhysicsEngine : IDisposable
     private Dip filteredTarget;
     private Dip acceleration;
     private double angularAcceleration;
+    private double legShear, shearVelocity;
     private double heldSeconds;
     private double contactSeconds;
     private double sinceLanding;
@@ -66,6 +67,9 @@ public sealed class PhysicsEngine : IDisposable
     public event Action<PhysicsStepObservation>? StepObserved;
     public event Action<PhysicsEvent, PhysicsState>? EventObserved;
     public long DiscardedEvents { get; private set; }
+    public long DiscardedPointerSamples { get; private set; }
+    public int PendingPointerSamples => pointerSamples.Count;
+    public double? InputAgeMs => grab.HasValue ? Math.Max(0, time - pointer.Time) * 1000 : null;
     public Dip? JointTarget => scene.GripTarget;
     public Contact? LastHit => lastHit;
 
@@ -114,9 +118,12 @@ public sealed class PhysicsEngine : IDisposable
             time = now - MaxStepsPerUpdate * dt;
             if (grab.HasValue)
             {
-                while (pointerSamples.TryPeek(out var sample) && sample.Time <= now)
+                // Skip only stale input. Keep the final catch-up window time-aligned.
+                while (pointerSamples.TryPeek(out var sample) && sample.Time <= time)
+                {
                     pointer = pointerSamples.Dequeue();
-                pointer = pointer with { Time = time };
+                    DiscardedPointerSamples++;
+                }
             }
             Previous = Current;
             Publish(PhysicsEventKind.TimeDiscontinuity);
@@ -136,7 +143,7 @@ public sealed class PhysicsEngine : IDisposable
                 grab is { } at ? at + Down * Settings.RestLength : null,
                 grab.HasValue ? latest.Position : null, grab.HasValue ? pointer.Time : null,
                 lastHit, scene.AngularLimit, scene.CursorLimit, GripLocal,
-                grab.HasValue ? Math.Clamp(heldSeconds / 0.13, 0, 1) : null));
+                grab.HasValue ? scene.TransferProgress : null));
         }
         return count;
     }
@@ -190,7 +197,10 @@ public sealed class PhysicsEngine : IDisposable
         if (!position.IsPosition)
             return false;
         if (pointerSamples.Count >= 1024)
+        {
             pointerSamples.Dequeue();
+            DiscardedPointerSamples++;
+        }
         latest = new(timestamp, position);
         pointerSamples.Enqueue(latest);
         return true;
@@ -239,7 +249,7 @@ public sealed class PhysicsEngine : IDisposable
                 p = LimitGrip(p, a, latest.Position);
         }
         return new(p, a, grab.HasValue ? latest.Position : null, p + GripLocal.Rotate(a),
-            Geometry.Extreme(p, a, Down));
+            Geometry.Extreme(p, a, Down)) { LegShear = legShear, FabricLimit = Settings.MaxLength };
     }
 
     // Project the collar onto the reach limit, keeping the body inside the arena.
@@ -263,7 +273,6 @@ public sealed class PhysicsEngine : IDisposable
         if (grab.HasValue)
         {
             heldSeconds += dt;
-            scene.AdjustGrip(heldSeconds);
             grab = ReadPointer();
             var blend = Math.Clamp(heldSeconds / 0.13, 0, 1);
             var extension = Math.Clamp(heldSeconds / 0.22, 0, 1);
@@ -298,7 +307,7 @@ public sealed class PhysicsEngine : IDisposable
                 groundedDrive = Math.Clamp((desiredGroundSpeed - relative.X) * 13, -1500, 1500);
         }
 
-        scene.Step(world, localSurface, stepStart, dt, target, recover, groundedDrive);
+        scene.Step(world, localSurface, stepStart, dt, target, recover, groundedDrive, heldSeconds);
         body = scene.Read();
         if (!Settings.ElasticGrip && grab is { } anchor)
         {
@@ -333,6 +342,23 @@ public sealed class PhysicsEngine : IDisposable
         var equilibrium = Down * Settings.RestLength - GripLocal;
         var lean = grab is { } point ? body.Center - point - equilibrium : default;
         poseSignals = feedback.UpdatePose(body.Velocity, lean, Stretch(), grab.HasValue, dt);
+        AdvanceLegs(dt);
+    }
+
+    private void AdvanceLegs(double dt)
+    {
+        // A damped flex mode driven by the lateral acceleration of the lower body.
+        // Gravity alone does not bend a freely falling body. Implicit Euler remains
+        // stable when Preview switches the fixed rate between 30 and 120 Hz.
+        var lateral = (acceleration - Down * Settings.Gravity).Rotate(-body.Angle).X
+            - angularAcceleration * Geometry.Foot.Y * .5;
+        var target = grab.HasValue ? -.09 * Math.Tanh(lateral / 6500) : 0;
+        const double frequency = 28;
+        var k = frequency * frequency;
+        shearVelocity = (shearVelocity + dt * k * (target - legShear)) / (1 + dt * (1.7 * frequency + dt * k));
+        legShear = Math.Clamp(legShear + shearVelocity * dt, -.10, .10);
+        if (!grab.HasValue && Math.Abs(legShear) + Math.Abs(shearVelocity) < 1e-4)
+            legShear = shearVelocity = 0;
     }
 
     private Dip ReadPointer()
@@ -447,7 +473,7 @@ public sealed class PhysicsEngine : IDisposable
         Settings.Inertia * angularAcceleration, Settings.Inertia * body.Omega, phase, stage, grab, AttachmentAt(GripLocal),
         AttachmentAt(Geometry.Head), AttachmentAt(Geometry.Foot), AttachmentAt(Geometry.Hair), AttachmentAt(Geometry.LeftHand),
         AttachmentAt(Geometry.RightHand), scene.GripForce, Length(), Stretch(), contact, supportId, feedback.Dizziness,
-        feedback.Reaction, feedback.Clockwise, feedback.Counterclockwise, feedback.Consecutive, poseSignals, !body.Awake);
+        feedback.Reaction, feedback.Clockwise, feedback.Counterclockwise, feedback.Consecutive, poseSignals, !body.Awake) { LegShear = legShear };
 
     private void CheckTime(double now)
     {

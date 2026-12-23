@@ -14,7 +14,7 @@ public sealed class PointerGesture(PhysicsEngine physics)
 
     public bool Press(Dip position, Dip? visibleLocal = null)
     {
-        if (pressed || !position.IsPosition)
+        if (pressed || !position.IsPosition || physics.Current.Grab.HasValue)
             return false;
         down = position;
         var pose = physics.SamplePose();
@@ -23,7 +23,7 @@ public sealed class PointerGesture(PhysicsEngine physics)
         // A flying body must feel the hand on button-down, even if the pointer
         // stays still. Waiting for the click threshold creates a distant stale anchor.
         var body = physics.Current;
-        if (physics.Settings.ElasticGrip && body.Phase is BodyPhase.Airborne or BodyPhase.Landing &&
+        if (physics.Settings.ElasticGrip && body.Phase is BodyPhase.Airborne or BodyPhase.Landing or BodyPhase.Recovering &&
             (visibleLocal.HasValue || body.Velocity.Length > 1 || Math.Abs(body.AngularVelocity) > .1))
         {
             if (!physics.BeginGrab(down, local)) return false;
@@ -34,7 +34,7 @@ public sealed class PointerGesture(PhysicsEngine physics)
 
     public GestureResult Move(double time, Dip position)
     {
-        if (!pressed)
+        if (!pressed || !double.IsFinite(time) || time < 0 || time > 1e9)
             return GestureResult.None;
         if (!dragging && position.IsPosition && (position - down).Length < physics.Settings.DragThreshold)
             return GestureResult.None;
