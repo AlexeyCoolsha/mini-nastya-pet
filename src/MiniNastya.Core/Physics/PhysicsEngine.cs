@@ -31,6 +31,8 @@ public sealed class PhysicsEngine : IDisposable
     private PoseSignals poseSignals;
     private PointerSample pointer;
     private PointerSample latest;
+    private Dip measuredVelocity;
+    private double velocityExpires;
     private double time;
     private double wallTime;
     private bool clockStarted;
@@ -70,6 +72,7 @@ public sealed class PhysicsEngine : IDisposable
     public long DiscardedEvents { get; private set; }
     public long DiscardedPointerSamples { get; private set; }
     public int PendingPointerSamples => pointerSamples.Count;
+    public Dip? LatestPointer => grab.HasValue ? latest.Position : null;
     public double? InputAgeMs => grab.HasValue ? Math.Max(0, time - pointer.Time) * 1000 : null;
     public Dip? JointTarget => scene.GripTarget;
     public Contact? LastHit => lastHit;
@@ -155,6 +158,7 @@ public sealed class PhysicsEngine : IDisposable
         time = wallTime = now;
         clockStarted = true;
         pointerSamples.Clear();
+        velocityExpires = 0;
         if (grab.HasValue)
             pointer = latest = new(now, latest.Position);
         Previous = Current;
@@ -172,6 +176,8 @@ public sealed class PhysicsEngine : IDisposable
         pointer = latest = new(wallTime, at);
         pointerSamples.Clear();
         heldSeconds = 0;
+        measuredVelocity = default;
+        velocityExpires = 0;
         takeupOffset = collar - at;
         filteredTarget = collar;
         var pressedLocal = local ?? Geometry.Collar;
@@ -309,7 +315,8 @@ public sealed class PhysicsEngine : IDisposable
                 groundedDrive = Math.Clamp((desiredGroundSpeed - relative.X) * 13, -1500, 1500);
         }
 
-        scene.Step(world, localSurface, stepStart, dt, target, recover, groundedDrive, heldSeconds);
+        scene.Step(world, localSurface, stepStart, dt, target, recover, groundedDrive, heldSeconds,
+            time <= velocityExpires ? measuredVelocity : default);
         body = scene.Read();
         if (!Settings.ElasticGrip && grab is { } anchor)
         {
@@ -365,8 +372,24 @@ public sealed class PhysicsEngine : IDisposable
 
     private Dip ReadPointer()
     {
+        var previous = pointer;
         while (pointerSamples.TryPeek(out var sample) && sample.Time <= time + 1e-10)
             pointer = pointerSamples.Dequeue();
+
+        // Estimate on the full packet consumed by this tick, not on two adjacent
+        // USB events. Hold the estimate only until the next sample is due.
+        var elapsed = pointer.Time - previous.Time;
+        if (elapsed > 1e-6 && elapsed <= .1)
+        {
+            measuredVelocity = (pointer.Position - previous.Position) / elapsed;
+            velocityExpires = pointer.Time + Math.Clamp(elapsed, Settings.TimeStep, 1.0 / 30);
+        }
+        else if (elapsed > .1 || pointer.Position != previous.Position)
+            velocityExpires = 0;
+
+        // Only use samples available at the step's own timestamp. A faster display
+        // must not change the path by revealing a later event to the interpolator.
+        if (Settings.ElasticGrip) return pointer.Position;
         if (pointerSamples.TryPeek(out var next) && next.Time > pointer.Time && next.Time - pointer.Time <= 0.10)
         {
             var alpha = Math.Clamp((time - pointer.Time) / (next.Time - pointer.Time), 0, 1);

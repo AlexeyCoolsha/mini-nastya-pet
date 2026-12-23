@@ -120,7 +120,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
     }
 
     internal void Step(WorldSnapshot world, Surface? local, double time, double dt, Dip? target,
-        double recovery, double drive, double heldSeconds)
+        double recovery, double drive, double heldSeconds, Dip measuredVelocity)
     {
         hit = null;
         AngularLimit = CursorLimit = false;
@@ -129,10 +129,10 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         CursorLimit = !settings.ElasticGrip && speed.Length > 6300;
         if (CursorLimit) speed = speed.Limited(6300);
         var braking = target.HasValue && settings.ElasticGrip
-            ? Math.Clamp(1 - speed.Length / 160, 0, 1) : 0;
+            ? Math.Clamp(1 - measuredVelocity.Length / 160, 0, 1) : 0;
         // A single repeated mouse sample should not engage the full brake.
         brakeWeight += (braking - brakeWeight) * (1 - Math.Exp(-dt / .016));
-        var assist = target.HasValue && settings.ElasticGrip ? OrbitAcceleration(speed, dt) : 0;
+        var assist = target.HasValue && settings.ElasticGrip ? OrbitAcceleration(measuredVelocity, dt) : 0;
         var h = dt / settings.SubSteps;
         var axial = settings.ElasticGrip && target.HasValue
             ? (1 - Math.Clamp(Math.Abs(arc) / .55, 0, 1)) * Math.Clamp(fastVelocity.Length / 300, 0, 1)

@@ -1052,7 +1052,7 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         foreach (var observation in observations)
         {
             Assert.True(observation.PointerTime <= observation.Time + 1e-9);
-            Assert.Equal(1000 * observation.Time, observation.State.Grab!.Value.X, 6);
+            Assert.Equal(1000 * observation.PointerTime!.Value, observation.State.Grab!.Value.X, 6);
             Assert.Equal(BodyPhase.Held, observation.State.Phase);
         }
         Assert.Equal(0, e.PendingPointerSamples);
@@ -1195,6 +1195,41 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(BodyPhase.Supported, e.Current.Phase);
         var floor = vertical ? (gap == 0 ? 900 : -gap) : (gap == 0 ? 550 : 450);
         Assert.Equal(floor, e.Current.Foot.Position.Y, 3);
+    }
+
+    [Fact]
+    public void OneHundredSpinReleasesReachTheFloorAndRest()
+    {
+        var world = new WorldSnapshot(new(-480, -500, 480, 450));
+        for (int trial = 0; trial < 100; trial++)
+        {
+            using var e = new PhysicsEngine(default, world, PhysicsSettings.Interactive);
+            e.ResetClock(0);
+            Assert.True(e.BeginGrab(e.Geometry.Collar));
+            var sign = trial % 2 == 0 ? 1 : -1;
+            var radius = 30 + trial % 8 * 19;
+            var rate = 6 + trial % 17;
+            var until = 200 + trial;
+            for (int i = 1; i <= until; i++)
+            {
+                var t = i / 120.0;
+                Assert.True(e.SamplePointer(t, new Dip(radius * Math.Min(t / .5, 1), 0).Rotate(t * rate * sign)));
+                e.AdvanceTo(t, world);
+            }
+            var held = e.Current;
+            Assert.True(e.Release());
+            Assert.Equal(held.AngularVelocity, e.Current.AngularVelocity);
+            Assert.Equal(held.Velocity, e.Current.Velocity);
+            for (int i = until + 1; i <= until + 1800 && !e.Current.Sleeping; i++)
+            {
+                e.AdvanceTo(i / 120.0, world);
+                var state = e.Current;
+                var valid = e.Geometry.InsideBounds(world.Bounds, state.Center, state.Angle);
+                Assert.InRange((valid - state.Center).Length, 0, 1e-6);
+            }
+            Assert.True(e.Current.Sleeping && e.Current.Phase == BodyPhase.Supported,
+                $"throw {trial}: {e.Current.Phase} angle={e.Current.RenderAngle}, speed={e.Current.Velocity.Length}");
+        }
     }
 
     private sealed class Scene : IDisposable

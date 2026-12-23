@@ -87,6 +87,57 @@ foreach (string path in new[] { "slow", "fast", "reversal", "vertical", "diagona
     trials++;
 }
 Console.WriteLine($"{trials} trials, losses or invalid states: {failures}");
+using (var causal = File.CreateText(Path.Combine(output, "causal.csv")))
+{
+    causal.WriteLine("path,fps,mouse,turns,peakStep,releaseSpeed,omega,losses");
+    var expected = new Dictionary<(string Path, int Mouse), PhysicsState>();
+    foreach (var path in new[] { "slow", "circle", "reversal", "throw" })
+    foreach (var fps in new[] { 30, 60, 75, 90, 120, 144, 165, 240, 360 })
+    foreach (var mouse in new[] { 30, 60, 125, 500, 1000 })
+    {
+        using var e = new PhysicsEngine(default, room, preset);
+        e.ResetClock(0);
+        var origin = e.Geometry.Collar;
+        e.BeginGrab(origin);
+        var sample = 0;
+        var losses = 0;
+        double maxStep = 0;
+        for (int i = 1; i <= 7 * fps; i++)
+        {
+            var frame = i / (double)fps;
+            while ((sample + 1) * fps <= i * mouse)
+            {
+                var t = ++sample / (double)mouse;
+                var u = Math.Max(0, t - 3);
+                var p = path switch
+                {
+                    "slow" => new Dip(30, 0).Rotate(4 * u) * Math.Min(1, u / .35),
+                    "circle" => new Dip(140, 0).Rotate(15 * u) * Math.Min(1, u / .35),
+                    "throw" => new Dip(1100, -350) * Math.Max(0, u - 3.75),
+                    _ => new Dip(400 - Math.Abs((2400 * u + 400) % 1600 - 800), 0)
+                };
+                if (!e.SamplePointer(t, origin + p)) failures++;
+            }
+            var prev = e.Current;
+            e.AdvanceTo(frame, room);
+            if (e.Current.Phase != BodyPhase.Held) losses++;
+            maxStep = Math.Max(maxStep, (e.Current.Center - prev.Center).Length);
+        }
+        var state = e.Current;
+        if (!expected.TryAdd((path, mouse), state) && expected[(path, mouse)] != state)
+        {
+            Console.Error.WriteLine($"Frame-dependent result: {path} at {fps} fps / {mouse} Hz");
+            failures++;
+        }
+        if (path == "circle" && state.Angle < 8 * Math.Tau || path == "slow" && state.Angle < Math.Tau ||
+            path == "reversal" && Math.Abs(state.Angle) >= Math.Tau) failures++;
+        if (!e.Release() || state.Velocity != e.Current.Velocity || !double.IsFinite(state.Angle)) failures++;
+        causal.WriteLine($"{path},{fps},{mouse},{state.Angle / Math.Tau:F4},{maxStep:F2},{state.Velocity.Length:F2},{state.AngularVelocity:F3},{losses}");
+        failures += losses;
+    }
+}
+
+Console.WriteLine($"180 causal runs, cumulative errors: {failures}");
 using var process = Process.GetCurrentProcess();
 using var engine = new PhysicsEngine(new Dip(0, 88), room, preset);
 engine.ResetClock(0);
