@@ -18,7 +18,7 @@ internal sealed record PhysicsTrace(int Version, string Preset, Arena Bounds, Su
     BodyGeometry Geometry, PhysicsSettings Settings, double PixelsToDip, Dip DpiScale, double Height, List<TraceEntry> Input)
 {
     internal const int Format = 1;
-    internal const string Baseline = "Mini Nastya / rigid body 1";
+    internal const string Baseline = "Mini Nastya / fabric grip 2";
     internal const int MaxEntries = 150_000;
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -33,14 +33,15 @@ internal sealed record PhysicsTrace(int Version, string Preset, Arena Bounds, Su
     {
         if (new FileInfo(path).Length > 32_000_000)
             throw new InvalidDataException("Файл записи превышает 32 МБ.");
-        var trace = JsonSerializer.Deserialize<PhysicsTrace>(File.ReadAllText(path), Json);
-        if (trace is null || trace.Version != Format || trace.Preset != Baseline || trace.Settings is null ||
+        using var stream = File.OpenRead(path);
+        var trace = JsonSerializer.Deserialize<PhysicsTrace>(stream, Json);
+        if (trace is null || trace.Version != Format || trace.Preset is not (Baseline or "Mini Nastya / rigid body 1") || trace.Settings is null ||
             trace.Geometry is null || trace.Platforms is null || trace.Platforms.Length > 2 ||
             trace.Platforms.Any(platform => platform is null) || trace.Input is null ||
             trace.Input.Count is < 1 or > MaxEntries || !trace.Start.IsPosition ||
             !(trace.PixelsToDip is > 0 and <= 16) || !(trace.Height is > 0 and <= 3000) ||
             !(trace.DpiScale.X is > 0 and <= 16) || !(trace.DpiScale.Y is > 0 and <= 16))
-            throw new InvalidDataException("Неподдерживаемая запись варианта A.");
+            throw new InvalidDataException("Неподдерживаемая запись физики.");
         double previous = 0;
         foreach (var entry in trace.Input)
         {
@@ -58,7 +59,7 @@ internal sealed record PhysicsTrace(int Version, string Preset, Arena Bounds, Su
 }
 
 internal sealed record TraceStep(PhysicsStepObservation Fixed, double? PointerError, double? JointError,
-    double? RestError, double? InputAgeMs, bool NearLinearLimit, bool NearForceLimit);
+    double? RestError, double? InputAgeMs, bool NearLinearLimit, bool NearForceLimit, int Pending, long Discarded, double? HandError);
 
 internal sealed record TraceFrame(double Time, string? Clip, int? Frame, PhysicsPose Pose, Dip? VisibleCollar,
     Dip? ArtGrab, Dip? TetherEnd, double? VisibleError, double? ClothEndError);
@@ -76,10 +77,11 @@ internal sealed class TraceMetrics
     public List<TraceHit> Hits { get; } = [];
     public int SkippedFrames { get; set; }
     public long DiscardedEvents { get; set; }
+    public long DiscardedPointerSamples { get; set; }
 
     internal static double? Distance(Dip? a, Dip? b) => a is { } p && b is { } q ? (p - q).Length : null;
 
-    internal void OnStep(PhysicsStepObservation frame, double zero, PhysicsSettings settings)
+    internal void OnStep(PhysicsStepObservation frame, double zero, PhysicsSettings settings, int pending, long discarded)
     {
         var s = frame.State;
         Steps.Add(new(frame with { Time = frame.Time - zero, PointerTime = frame.PointerTime - zero },
@@ -87,17 +89,18 @@ internal sealed class TraceMetrics
             Distance(s.Collar.Position, frame.RestTarget),
             frame.PointerTime is { } time ? Math.Max(0, frame.Time - time) * 1000 : null,
             s.Velocity.Length >= settings.LinearSpeedLimit * 0.999,
-            s.ClothForce.Length >= settings.MaxDragForce * 0.999));
+            s.ClothForce.Length >= settings.MaxDragForce * 0.999, pending, discarded, Distance(frame.JointTarget, s.Grab)));
     }
 
     internal void Write(string path, PhysicsTrace trace)
     {
-        File.WriteAllText(path, JsonSerializer.Serialize(new { Trace = trace, Metrics = this }, new JsonSerializerOptions(PhysicsTrace.Json)
-        {
-            IgnoreReadOnlyProperties = false
-        }));
+        using (var stream = File.Create(path))
+            JsonSerializer.Serialize(stream, new { Trace = trace, Metrics = this }, new JsonSerializerOptions(PhysicsTrace.Json)
+            {
+                IgnoreReadOnlyProperties = false
+            });
         using var csv = File.CreateText(Path.ChangeExtension(path, ".csv"));
-        csv.WriteLine("series,seconds,step,phase,center_x,center_y,vx,vy,angle,omega,pointer_error_dip,joint_error_dip,rest_error_dip,visible_error_dip,cloth_end_error_dip,input_age_ms,contact_x,contact_y,normal_x,normal_y,impact_speed,angular_cap,cursor_cap,near_linear_cap,near_force_cap,event,reason");
+        csv.WriteLine("series,seconds,step,phase,center_x,center_y,vx,vy,angle,omega,pointer_error_dip,joint_error_dip,rest_error_dip,visible_error_dip,cloth_end_error_dip,input_age_ms,contact_x,contact_y,normal_x,normal_y,impact_speed,angular_cap,cursor_cap,near_linear_cap,near_force_cap,event,reason,pending,discarded,hand_error_dip");
         void Row(params object?[] fields) => csv.WriteLine(string.Join(',', fields.Select(value => Convert.ToString(value, CultureInfo.InvariantCulture))));
         foreach (var sample in Steps)
         {
@@ -107,18 +110,18 @@ internal sealed class TraceMetrics
             Row("step", f.Time, f.Step, s.Phase, s.Center.X, s.Center.Y, s.Velocity.X, s.Velocity.Y, s.Angle,
                 s.AngularVelocity, sample.PointerError, sample.JointError, sample.RestError, null, null, sample.InputAgeMs,
                 hit?.Point.X, hit?.Point.Y, hit?.Normal.X, hit?.Normal.Y, hit?.ImpactSpeed, f.AngularLimit, f.CursorLimit,
-                sample.NearLinearLimit, sample.NearForceLimit, null, null);
+                sample.NearLinearLimit, sample.NearForceLimit, null, null, sample.Pending, sample.Discarded, sample.HandError);
         }
         foreach (var f in Frames)
             Row("frame", f.Time, null, null, f.Pose.Center.X, f.Pose.Center.Y, null, null, f.Pose.Angle,
                 null, null, null, null, f.VisibleError, f.ClothEndError, null, null, null, null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
         foreach (var e in Events)
         {
             var c = e.Event.Contact;
             Row("event", e.Event.Time, null, e.Event.Phase, e.Center.X, e.Center.Y, e.Velocity.X, e.Velocity.Y,
                 e.Angle, e.Omega, null, null, null, null, null, null, c?.Point.X, c?.Point.Y, c?.Normal.X,
-                c?.Normal.Y, c?.ImpactSpeed, null, null, null, null, e.Event.Kind, e.Event.Reason);
+                c?.Normal.Y, c?.ImpactSpeed, null, null, null, null, e.Event.Kind, e.Event.Reason, null, null, null);
         }
     }
 }
@@ -133,12 +136,12 @@ internal sealed class PhysicsTracePlot(PhysicsTrace trace, TraceMetrics data) : 
         var height = (ActualHeight - 28) / 3;
         var width = ActualWidth - 80;
         var last = Math.Max(0.001, trace.Input[^1].Time);
-        var errors = data.Steps.SelectMany(step => new[] { step.PointerError, step.JointError })
-            .Concat(data.Frames.Select(frame => frame.VisibleError)).DefaultIfEmpty();
-        Graph("Ошибка, DIP · курсор и физический якорь (синий), цель сустава (зелёный), видимый воротник (красный)", 0,
+        var errors = data.Steps.Select(step => step.HandError)
+            .Concat(data.Frames.SelectMany(frame => new[] { frame.ClothEndError, frame.VisibleError })).DefaultIfEmpty();
+        Graph("До курсора, DIP · физический хват (синий), кончик ткани (зелёный), шов воротника (красный)", 0,
             0, last, 0, Math.Max(1, errors.Max() ?? 0), false,
-            (Brushes.RoyalBlue, data.Steps.Select(s => (s.Fixed.Time, s.PointerError))),
-            (Brushes.SeaGreen, data.Steps.Select(s => (s.Fixed.Time, s.JointError))),
+            (Brushes.RoyalBlue, data.Steps.Select(s => (s.Fixed.Time, s.HandError))),
+            (Brushes.SeaGreen, data.Frames.Select(f => (f.Time, f.ClothEndError))),
             (Brushes.IndianRed, data.Frames.Select(f => (f.Time, f.VisibleError))));
         Graph("Траектория, DIP · центр (синий), указатель (красный)", 1, trace.Bounds.Left, trace.Bounds.Right,
             trace.Bounds.Top, trace.Bounds.Bottom, true,

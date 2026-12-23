@@ -28,6 +28,8 @@ internal sealed class CharacterLayer : IDisposable
     private RenderTargetBitmap? raster;
     private readonly DrawingVisual drawing = new();
     private Rect workArea;
+    private DesktopMonitors.Monitor[] monitors = [];
+    private Func<DesktopMonitors.Monitor, uint>? settledDpi;
     private uint desiredDpi;
     private Point origin;
     private double screenScale;
@@ -41,6 +43,14 @@ internal sealed class CharacterLayer : IDisposable
     private FabricFold? drawnFold;
     private bool visible;
     private bool? topmost;
+
+    private MotionProbe? probe;
+
+    internal void Measure(MotionProbe measurement)
+    {
+        probe = measurement;
+        displayPulse.Start();
+    }
 
     internal nint Handle { get; private set; }
 
@@ -79,11 +89,14 @@ internal sealed class CharacterLayer : IDisposable
         }
     }
 
-    internal void Show(Rect workArea, uint dpi, bool alwaysOnTop, string? display = null)
+    internal void Show(Rect workArea, uint dpi, bool alwaysOnTop, string? display = null,
+        DesktopMonitors.Monitor[]? layout = null, Func<DesktopMonitors.Monitor, uint>? onSettled = null)
     {
+        monitors = layout ?? [];
+        settledDpi = onSettled;
         this.workArea = workArea;
         desiredDpi = dpi;
-        if (physics is null || (display != monitor && gesture?.IsPressed != true))
+        if (physics is null || (display != monitor && gesture?.IsPressed != true && physics.Current.Phase == BodyPhase.Supported))
         {
             monitor = display;
             ResetSpace();
@@ -135,7 +148,7 @@ internal sealed class CharacterLayer : IDisposable
             return false;
         var physical = physics.SamplePose(time.Elapsed.TotalSeconds);
         var pose = new PoseTransform(frame, ToScreen(physical.Center), screenScale / pack.PixelsPerDip,
-            Support: "CenterOfMass", Angle: Math.IEEERemainder(physical.Angle, Math.Tau));
+            Support: "CenterOfMass", Angle: Math.IEEERemainder(physical.Angle, Math.Tau), LegShear: physical.LegShear);
         var fold = fabric.Sample(physical, time.Elapsed.TotalSeconds, pose.Target, screenScale);
         if (drawnPose == pose && drawnFold == fold)
             return true;
@@ -172,7 +185,7 @@ internal sealed class CharacterLayer : IDisposable
         // Bound the Windows staging buffer independently of the decoded resource cache.
         if ((long)width * height > 8 * 1024 * 1024)
             throw new System.IO.InvalidDataException("Слишком большой кадр для текущего масштаба экрана.");
-        if (fold == null && pose.Angle == 0 && bounds.X == x && bounds.Y == y &&
+        if (fold == null && pose.Angle == 0 && pose.LegShear == 0 && bounds.X == x && bounds.Y == y &&
             bounds.Width == pixels.PixelWidth && bounds.Height == pixels.PixelHeight)
         {
             PublishPixels(pixels, new Point(x, y));
@@ -194,10 +207,9 @@ internal sealed class CharacterLayer : IDisposable
         using (var context = drawing.RenderOpen())
         {
             if (fold is { } cloth) fabric.DrawBehind(context, cloth, pose, pixels, x, y);
-            var source = pose.UnrotatedBounds;
             if (pose.Angle != 0)
                 context.PushTransform(new RotateTransform(pose.Angle * 180 / Math.PI, pose.Target.X - x, pose.Target.Y - y));
-            context.DrawImage(pixels, new System.Windows.Rect(source.X - x, source.Y - y, source.Width, source.Height));
+            pose.DrawBody(context, pixels, x, y);
             if (pose.Angle != 0)
                 context.Pop();
 
@@ -218,6 +230,7 @@ internal sealed class CharacterLayer : IDisposable
             if (!UpdateLayeredWindow(Handle, 0, origin, next.Size, next.DeviceContext, new Point(0, 0),
                 0, blend, UlwAlpha))
                 throw Failure(nameof(UpdateLayeredWindow));
+            probe?.Submitted();
         }
         catch
         {
@@ -244,9 +257,14 @@ internal sealed class CharacterLayer : IDisposable
             case WmClose:
                 // The tray owns application shutdown.
                 return 0;
+            case WmCancelMode:
+            case WmCaptureChanged when gesture?.IsPressed == true && lParam != Handle:
+                CancelGesture(CancelReason.LostCapture);
+                return 0;
             case WmLButtonDown when visible:
                 suppressButtonUp = false;
-                PressMouse();
+                var screen = GetMessagePos();
+                PressMouse(new Point(unchecked((short)screen), unchecked((short)(screen >> 16))));
                 return 0;
             case WmMouseMove when gesture?.IsPressed == true:
                 ReadPointer();
@@ -275,27 +293,47 @@ internal sealed class CharacterLayer : IDisposable
         UpdateArena();
         var frame = pack.Clips[pack.IdleId!].Frames[0];
         var geometry = PhysicsAnimation.GeometryFor(frame, 1 / pack.PixelsPerDip);
-        var arena = world!.Bounds;
+        var arena = DisplayArea(workArea);
         var x = footScreenX is { } fx ? (fx - origin.X) / screenScale :
             arena.Right - 16 - (frame.Image.Region.Width - frame.Anchor("CenterOfMass").X) / pack.PixelsPerDip;
-        physics = new PhysicsEngine(new Dip(x, arena.Bottom - geometry.Foot.Y), world, PhysicsSettings.Interactive, geometry);
+        physics = new PhysicsEngine(new Dip(x, arena.Bottom - geometry.Foot.Y), world!, PhysicsSettings.Interactive, geometry);
         physics.ResetClock(time.Elapsed.TotalSeconds);
         gesture = new PointerGesture(physics);
     }
 
+    private Arena DisplayArea(Rect area)
+    {
+        var left = (area.Left - origin.X) / screenScale;
+        var top = (area.Top - origin.Y) / screenScale;
+        var right = (area.Right - origin.X) / screenScale;
+        var hasNeighborBelow = monitors.Any(m => m.WorkArea.Top == area.Bottom &&
+            m.WorkArea.Left < area.Right && m.WorkArea.Right > area.Left);
+        var bottom = (area.Bottom - origin.Y) / screenScale - (hasNeighborBelow ? 0 : 16);
+        return new(left, top, Math.Max(left + 1, right), Math.Max(top + 1, bottom));
+    }
+
     private void UpdateArena()
     {
-        var left = (workArea.Left - origin.X) / screenScale;
-        var top = (workArea.Top - origin.Y) / screenScale;
-        var right = (workArea.Right - origin.X) / screenScale;
-        var bottom = (workArea.Bottom - origin.Y) / screenScale - 16;
-        world = new WorldSnapshot(new Arena(left, top, Math.Max(left + 1, right), Math.Max(top + 1, bottom)));
+        world = monitors.Length > 1
+            ? WorldSnapshot.Desktop(monitors.Select(m => DisplayArea(m.WorkArea)).ToArray())
+            : new WorldSnapshot(DisplayArea(workArea));
     }
 
     private void ResetDpiWhenSettled()
     {
-        if (desiredDpi / 96.0 != screenScale && physics?.Current.Phase == BodyPhase.Supported && gesture?.IsPressed != true)
-            ResetSpace(ToScreen(physics.Current.Center).X);
+        if (physics?.Current.Phase != BodyPhase.Supported || gesture?.IsPressed == true) return;
+        var at = ToScreen(physics.Current.Center);
+        foreach (var display in monitors)
+        {
+            var r = display.WorkArea;
+            if (display.Device == monitor || at.X < r.Left || at.X >= r.Right || at.Y < r.Top || at.Y >= r.Bottom)
+                continue;
+            monitor = display.Device;
+            workArea = r;
+            desiredDpi = settledDpi?.Invoke(display) ?? desiredDpi;
+            break;
+        }
+        if (desiredDpi / 96.0 != screenScale) ResetSpace(at.X);
     }
 
     private void PresentFrame()
@@ -324,6 +362,7 @@ internal sealed class CharacterLayer : IDisposable
         }
 
         var t = time.Elapsed.TotalSeconds;
+        probe?.Drive(physics, t, -180);
         physics.AdvanceTo(t, world);
         clock.Sync();
         var oldClip = player.Clip;
@@ -337,18 +376,24 @@ internal sealed class CharacterLayer : IDisposable
             displayPulse.Stop();
     }
 
-    private void PressMouse()
+    private void PressMouse(Point input)
     {
-        if (physics is null || gesture is null || drawnPose is not { } shown || !GetCursorPos(out var input))
+        if (physics is null || world is null || gesture is null || drawnPose is not { } shown)
             return;
-        if (!displayPulse.IsEnabled)
-            physics.ResetClock(time.Elapsed.TotalSeconds);
+        var t = time.Elapsed.TotalSeconds;
+        if (!displayPulse.IsEnabled) physics.ResetClock(t);
+        else physics.AdvanceTo(t, world);
         var offset = new Dip(input.X - shown.Target.X, input.Y - shown.Target.Y) / screenScale;
         var local = offset.Rotate(-shown.Angle);
         if (!gesture.Press(ToWorld(input), local))
             return;
         fabric.Press(local, presentation.CurrentPixels, shown with { Scale = shown.Scale / screenScale });
         SetCapture(Handle);
+        if (GetCapture() != Handle)
+        {
+            CancelGesture(CancelReason.LostCapture);
+            return;
+        }
         displayPulse.Start();
     }
 
@@ -361,7 +406,9 @@ internal sealed class CharacterLayer : IDisposable
         var t = time.Elapsed.TotalSeconds;
         if (!gesture.IsDragging)
             physics.AdvanceTo(t, world);
-        if (gesture.Move(t, ToWorld(input)) == GestureResult.Cancelled)
+        var position = ToWorld(input);
+        if (gesture.IsDragging && physics.LatestPointer == position) return;
+        if (gesture.Move(t, position) == GestureResult.Cancelled)
             EndCapture();
     }
 

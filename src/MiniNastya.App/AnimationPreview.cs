@@ -211,6 +211,8 @@ internal sealed class AnimationPreview : Window
         UpdateClock();
     }
 
+    internal void Measure(MotionProbe probe) => physics?.Measure(probe);
+
     internal void SelectPhysics() => tabs.SelectedItem = physicsTab;
 
     private void UpdateClock()

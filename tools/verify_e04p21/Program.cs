@@ -63,6 +63,14 @@ internal static class Program
                 MaxDip = shared.Max(s => s.Position), MaxRad = shared.Max(s => s.Angle) };
         }
 
+        // Inspect the actual moving sprite, before landing resets the pose.
+        foreach (var t in new[] { 2.25, 2.35, 2.45 })
+        {
+            var trace = Drive(seed, "fast", 6, .3, 0, 60);
+            preview.ProbeTrace(trace with { Input = trace.Input.Where(entry => entry.Time <= t).ToList() }, true, true);
+            SavePng(preview, Path.Combine(args[1], $"held-{(int)Math.Round(t * 100)}.png"), 1400, 900);
+        }
+
         File.WriteAllText(Path.Combine(args[1], "summary.json"), JsonSerializer.Serialize(new { H = height, Cases = output },
             new JsonSerializerOptions(PhysicsTrace.Json) { IgnoreReadOnlyProperties = false }));
         Console.WriteLine($"{output.Count} cases; fixed-state equality, WPF trace JSON round trip, CSV/JSON and graph rasterization OK");
@@ -97,6 +105,15 @@ internal static class Program
             if (name == "wall")
                 Require(ended?.Event is { Kind: PhysicsEventKind.Released, Reason: CancelReason.None },
                     "A wall impact must keep the grip until button up");
+            if (name == "misses")
+                Require(metrics.Hits.All(hit => hit.VisiblePixel == hit.Captured), "Diagnostics changed silhouette hit testing");
+            if (name is "slow" or "fast" or "circle-cw" or "circle-ccw")
+            {
+                var tips = frames.Where(frame => frame.Pose.Grab.HasValue).ToArray();
+                Require(tips.Length > 0 && tips.All(frame => frame.ClothEndError <= 1.41), $"Visible grip drift in {name}");
+                Require(steps.Where(s => s.Fixed.State.Grab.HasValue).All(s => s.HandError <= 1.41),
+                    $"Physical grip drift in {name}");
+            }
             Require(metrics.DiscardedEvents == 0, $"Lost physics events for {name}");
             var maxima = steps.Length == 0 ? null : new
             {

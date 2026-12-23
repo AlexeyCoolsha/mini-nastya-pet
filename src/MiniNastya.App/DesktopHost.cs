@@ -72,7 +72,12 @@ internal sealed class DesktopHost : IDisposable
             return;
         }
 
-        layer.Show(target.WorkArea, desktop.ReadDpi(target, layer.Handle), topmost, target.Device);
+        layer.Show(target.WorkArea, desktop.ReadDpi(target, layer.Handle), topmost, target.Device, monitors,
+            current =>
+            {
+                selectedMonitor = current.Device;
+                return desktop.ReadDpi(current, layer.Handle);
+            });
     }
 
     private void QueueRefresh()
@@ -189,6 +194,12 @@ internal sealed class DesktopHost : IDisposable
         resourceError = error;
         layer.Hide();
         preview?.ShowResourceError(error);
+    }
+
+    internal void Measure(MotionProbe probe, bool inPreview)
+    {
+        if (inPreview) preview?.Measure(probe);
+        else layer.Measure(probe);
     }
 
     internal void ShowPhysics() => ShowPreview(showPhysics: true);

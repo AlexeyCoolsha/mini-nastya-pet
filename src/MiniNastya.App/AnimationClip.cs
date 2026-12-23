@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace MiniNastya.App;
 
@@ -40,7 +43,7 @@ internal sealed record AnimationClip(
 }
 
 internal readonly record struct PoseTransform(AnimationFrame Frame, Point Target, double Scale, bool Mirror = false,
-    string Support = "Ground", double Angle = 0)
+    string Support = "Ground", double Angle = 0, double LegShear = 0)
 {
     internal Point Map(Point local)
     {
@@ -57,23 +60,77 @@ internal readonly record struct PoseTransform(AnimationFrame Frame, Point Target
     {
         var offset = new Vector(Frame.RenderOffset.X, Frame.RenderOffset.Y);
         var delta = (local + offset) - (Frame.Anchor(Support) + offset);
-        return Target + new Vector(Mirror ? -delta.X : delta.X, delta.Y) * Scale;
+        var x = (Mirror ? -delta.X : delta.X) + LegShear * Math.Max(0, delta.Y);
+        return Target + new Vector(x, delta.Y) * Scale;
     }
 
-    internal Rect UnrotatedBounds => new(MapUnrotated(new Point()),
-        MapUnrotated(new Point(Frame.Image.Region.Width, Frame.Image.Region.Height)));
+    internal Rect UnrotatedBounds
+    {
+        get
+        {
+            var flat = this with { LegShear = 0 };
+            return new(flat.MapUnrotated(new Point()),
+                flat.MapUnrotated(new Point(Frame.Image.Region.Width, Frame.Image.Region.Height)));
+        }
+    }
+
+    // Only the active decoded bitmaps retain their two views. A one-row overlap
+    // at the waist prevents a transparent seam through a rotating character.
+    private sealed class Parts(BitmapSource pixels, int waist)
+    {
+        internal readonly int Waist = waist;
+        internal readonly BitmapSource Top = Part(pixels, 0, waist + 1);
+        internal readonly BitmapSource Bottom = Part(pixels, waist, pixels.PixelHeight - waist);
+
+        private static BitmapSource Part(BitmapSource pixels, int y, int height)
+        {
+            var part = new CroppedBitmap(pixels, new(0, y, pixels.PixelWidth, height));
+            part.Freeze();
+            return part;
+        }
+    }
+
+    private static readonly ConditionalWeakTable<BitmapSource, Parts> Segments = new();
+
+    internal void DrawBody(DrawingContext dc, BitmapSource image, double offsetX = 0, double offsetY = 0)
+    {
+        var rect = UnrotatedBounds;
+        rect.Offset(-offsetX, -offsetY);
+        var waist = (int)Math.Round(Frame.Anchor(Support).Y);
+        if (LegShear == 0 || waist <= 0 || waist >= image.PixelHeight - 1)
+        {
+            dc.DrawImage(image, rect);
+            return;
+        }
+        if (!Segments.TryGetValue(image, out var parts) || parts.Waist != waist)
+        {
+            parts = new Parts(image, waist);
+            Segments.AddOrUpdate(image, parts);
+        }
+        var y = Target.Y - offsetY;
+        dc.DrawImage(parts.Top, new Rect(rect.X, rect.Y, rect.Width, (waist + 1) * Scale));
+        dc.PushTransform(new MatrixTransform(1, 0, LegShear, 1, -LegShear * y, 0));
+        dc.DrawImage(parts.Bottom, new Rect(rect.X, rect.Top + waist * Scale, rect.Width, parts.Bottom.PixelHeight * Scale));
+        dc.Pop();
+    }
 
     internal Rect Bounds
     {
         get
         {
-            if (Angle == 0)
+            if (Angle == 0 && LegShear == 0)
                 return UnrotatedBounds;
             var width = Frame.Image.Region.Width;
             var height = Frame.Image.Region.Height;
             var bounds = new Rect(Map(new Point()), Map(new Point(width, height)));
             bounds.Union(Map(new Point(width, 0)));
             bounds.Union(Map(new Point(0, height)));
+            if (LegShear != 0)
+            {
+                var waist = Frame.Anchor(Support).Y;
+                bounds.Union(Map(new Point(0, waist)));
+                bounds.Union(Map(new Point(width, waist)));
+            }
             return bounds;
         }
     }
@@ -84,6 +141,7 @@ internal readonly record struct PoseTransform(AnimationFrame Frame, Point Target
         var delta = world - Target;
         var x = delta.X * cos + delta.Y * sin;
         var y = -delta.X * sin + delta.Y * cos;
+        x -= LegShear * Math.Max(0, y);
         return Frame.Anchor(Support) + new Vector((Mirror ? -x : x) / Scale, y / Scale);
     }
 

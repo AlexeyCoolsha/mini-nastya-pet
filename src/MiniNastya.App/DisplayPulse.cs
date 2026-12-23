@@ -14,7 +14,7 @@ internal sealed class DisplayPulse(Func<nint> window, Action paint) : IDisposabl
     internal bool IsEnabled { get; private set; }
 
     internal void Start() { IsEnabled = true; Request(); }
-    internal void Stop() { IsEnabled = dirty = false; awake.Reset(); }
+    internal void Stop() { IsEnabled = dirty = false; if (!disposed) awake.Reset(); }
     internal void Request()
     {
         if (disposed) return;
@@ -31,7 +31,7 @@ internal sealed class DisplayPulse(Func<nint> window, Action paint) : IDisposabl
         if (disposed || (!dirty && !IsEnabled)) return;
         dirty = false;
         paint();
-        if (!IsEnabled && !dirty) awake.Reset();
+        if (!disposed && !IsEnabled && !dirty) awake.Reset();
     }
 
     private void Loop()
@@ -70,18 +70,26 @@ internal sealed class DisplayPulse(Func<nint> window, Action paint) : IDisposabl
                     if (DwmFlush() < 0 || System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds < 0.2)
                         Thread.Sleep(8);
                 }
-                if (!disposed && Interlocked.Exchange(ref queued, 1) == 0)
+                if (!disposed && !ui.HasShutdownStarted && Interlocked.Exchange(ref queued, 1) == 0)
                     ui.BeginInvoke(DispatcherPriority.Render, new Action(Paint));
             }
         }
-        finally { Close(ref adapter); }
+        finally
+        {
+            Close(ref adapter);
+            lock (awake) awake.Dispose();
+        }
     }
 
     public void Dispose()
     {
-        if (disposed) return;
-        disposed = true;
-        if (started) awake.Set();
+        lock (awake)
+        {
+            if (disposed) return;
+            disposed = true;
+            if (started) awake.Set();
+            else awake.Dispose();
+        }
 
     }
 

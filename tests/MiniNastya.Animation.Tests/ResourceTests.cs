@@ -254,6 +254,69 @@ public sealed class ResourceTests
         Assert.Equal(0, Pixel(25)[3]);
     });
 
+    [Fact]
+    public void LowerBodyMapKeepsFaceAndInvertsHitTestingAtFractionalDpi() => RunSta(() =>
+    {
+        var frame = new AnimationFrame(new("body", new(0, 0, 220, 310), ""), 20,
+            new Dictionary<string, System.Windows.Point> { ["CenterOfMass"] = new(110, 171) },
+            new Dictionary<string, System.Windows.Point[]>(), default, []);
+        foreach (var shear in new[] { -.1, .08 })
+        foreach (var dpi in new[] { 1, 1.25, 1.5, 2 })
+        foreach (var angle in new[] { -3.2, -.8, 0, 1.7, 3.19 })
+        {
+            var rigid = new PoseTransform(frame, new(-400, 150), dpi / 2, Support: "CenterOfMass", Angle: angle);
+            var posed = rigid with { LegShear = shear };
+            Assert.Equal(rigid.Map(new(100, 54)), posed.Map(new(100, 54)));
+            Assert.Equal(rigid.Target, posed.Map(frame.Anchor("CenterOfMass")));
+            Assert.True((rigid.Map(new(120, 296)) - posed.Map(new(120, 296))).Length > 4);
+            foreach (var y in new[] { 1, 170, 171, 172, 309 })
+            foreach (var x in new[] { 1, 110, 219 })
+            {
+                var point = new System.Windows.Point(x, y);
+                var screen = posed.Map(point);
+                Assert.True(posed.Bounds.Contains(screen));
+                Assert.True((posed.Unmap(screen) - point).Length < 1e-8);
+            }
+        }
+    });
+
+    [Fact]
+    public void FabricTipIsVisibleAtPixelScaleAndClipsOnlyExcessReach() => RunSta(() =>
+    {
+        var fabric = new FabricGrip();
+        var center = new System.Windows.Point(160, 160);
+        fabric.Press(default, null, null);
+        var actual = new List<double>();
+        for (int i = 0; i < 48; i++)
+        {
+            var a = i * Math.Tau / 48;
+            var target = new MiniNastya.Core.Physics.Dip(83, 0).Rotate(a);
+            var pose = new MiniNastya.Core.Physics.PhysicsPose(default, a, target, default, default)
+                { FabricLimit = 148 };
+            var fold = fabric.Sample(pose, i, center, 1)!.Value;
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen()) fold.Draw(dc, new FabricPalette(fold.Dye));
+            var bitmap = new RenderTargetBitmap(320, 320, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(visual);
+            var x = (int)Math.Floor(target.X + center.X);
+            var y = (int)Math.Floor(target.Y + center.Y);
+            var alpha = new byte[7 * 7 * 4];
+            bitmap.CopyPixels(new(x - 3, y - 3, 7, 7), alpha, 28, 0);
+            var nearest = double.PositiveInfinity;
+            for (int j = 0; j < 49; j++)
+            {
+                if (alpha[j * 4 + 3] < 128) continue;
+                var pixel = new System.Windows.Point(x + (j % 7) - 2.5, y + j / 7 - 2.5);
+                nearest = Math.Min(nearest, (pixel - fold.Tip).Length);
+            }
+            actual.Add(nearest);
+            var far = fabric.Sample(pose with { Grab = target * 20 }, i, center, 1)!.Value;
+            Assert.Equal(148, (far.Tip - far.Root).Length, 6);
+        }
+        Assert.True(actual.Order().ElementAt(45) <= 1.41);
+        Assert.True(actual.Max() < 2);
+    });
+
     private static void RunSta(Action action)
     {
         ExceptionDispatchInfo? failure = null;

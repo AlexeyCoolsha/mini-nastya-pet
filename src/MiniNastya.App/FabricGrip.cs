@@ -118,6 +118,10 @@ internal sealed class FabricGrip
         {
             root = (pose.Collar - pose.Center).Rotate(-pose.Angle);
             pull = (cursor - pose.Collar).Rotate(-pose.Angle);
+            // An unreachable hand (past a wall or a desktop warp) must not grow
+            // an unbounded strip of fabric. Preserve the real pointer in the pose.
+            if (pose.FabricLimit > 0 && pull.Length > pose.FabricLimit)
+                pull *= pose.FabricLimit / pull.Length;
             lastHeld = time;
         }
         if (lastHeld is not { } held || time < held || time - held >= .105)

@@ -206,6 +206,9 @@ internal static class NativeMethods
     internal static extern bool GetCursorPos(out Point point);
 
     [DllImport("user32.dll")]
+    internal static extern uint GetMessagePos();
+
+    [DllImport("user32.dll")]
     internal static extern nint SetCapture(nint window);
 
     [DllImport("user32.dll")]

@@ -23,7 +23,7 @@ internal static class Program
 
         try
         {
-            string? packPath = null;
+            string? packPath = null, probePath = null;
             var preview = false;
             var physics = false;
             for (var index = 0; index < args.Length; index++)
@@ -32,10 +32,12 @@ internal static class Program
                     preview = true;
                 else if (args[index] == "--physics")
                     physics = true;
+                else if (args[index] == "--motion-probe" && index + 1 < args.Length)
+                    probePath = args[++index];
                 else if (args[index] == "--pack" && index + 1 < args.Length)
                     packPath = args[++index];
                 else
-                    throw new ArgumentException("Поддерживаются параметры --preview, --physics и --pack <каталог пакета>.");
+                    throw new ArgumentException("Поддерживаются параметры --preview, --physics, --motion-probe <новый JSON> и --pack <каталог пакета>.");
             }
             var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             using var host = new DesktopHost(CharacterPack.Load(packPath), () => application.Shutdown());
@@ -44,6 +46,12 @@ internal static class Program
                 host.ShowPreview();
             if (physics)
                 host.ShowPhysics();
+            if (probePath is not null)
+            {
+                var probe = new MotionProbe();
+                probe.Measure(probePath, physics, application.Shutdown);
+                host.Measure(probe, physics);
+            }
             return application.Run();
         }
         catch (Exception exception)
