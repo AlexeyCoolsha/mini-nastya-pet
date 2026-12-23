@@ -21,7 +21,7 @@ internal static class Program
         preview.UpdateLayout();
         var seed = preview.CreateProbeTrace(new(0, 0, 1100, 680));
         var height = seed.Height;
-        var hertz = new[] { 30, 60, 120, 144 };
+        var hertz = new[] { 30, 60, 75, 90, 120, 144, 165, 240, 360 };
         Console.WriteLine($"H = {height:F3} DIP; geometry {JsonSerializer.Serialize(seed.Geometry, PhysicsTrace.Json)}");
 
         var output = new Dictionary<string, object>();
@@ -95,8 +95,8 @@ internal static class Program
             if (name == "recatch-collar")
                 Require(grabbed == 2, "Airborne collar re-catch failed");
             if (name == "wall")
-                Require(ended?.Event is { Kind: PhysicsEventKind.GrabCancelled, Reason: CancelReason.Unreachable },
-                    "Expected the baseline grip to cancel past the wall");
+                Require(ended?.Event is { Kind: PhysicsEventKind.Released, Reason: CancelReason.None },
+                    "A wall impact must keep the grip until button up");
             Require(metrics.DiscardedEvents == 0, $"Lost physics events for {name}");
             var maxima = steps.Length == 0 ? null : new
             {
@@ -110,6 +110,7 @@ internal static class Program
                 Releases = released, End = ended, Land = landed, Settle = settled,
                 Range = ended is not null && landed is not null ? Math.Abs(landed.Center.X - ended.Center.X) : (double?)null,
                 Pointer = Error(steps.Select(s => s.PointerError)), Joint = Error(steps.Select(s => s.JointError)),
+                Hand = Error(steps.Select(s => TraceMetrics.Distance(s.Fixed.JointTarget, s.Fixed.State.Grab))),
                 Rest = Error(steps.Select(s => s.RestError)), Visible = Error(frames.Select(f => f.VisibleError)),
                 ClothEnd = Error(frames.Select(f => f.ClothEndError)), InputAge = Error(steps.Select(s => s.InputAgeMs)),
                 Maxima = maxima, on.Final.ClockwiseTurns, on.Final.CounterclockwiseTurns, LastPhase = on.Final.Phase,
@@ -135,7 +136,8 @@ internal static class Program
     {
         var sorted = values.OfType<double>().Order().ToArray();
         return sorted.Length == 0 ? null : new { Count = sorted.Length,
-            P95 = sorted[(int)Math.Ceiling(sorted.Length * 0.95) - 1], Peak = sorted[^1] };
+            Mean = sorted.Average(), P95 = sorted[(int)Math.Ceiling(sorted.Length * 0.95) - 1],
+            P99 = sorted[(int)Math.Ceiling(sorted.Length * 0.99) - 1], Peak = sorted[^1] };
     }
 
     private static PhysicsTrace Drive(PhysicsTrace seed, string kind, double speed, double duration, int direction, int fps)

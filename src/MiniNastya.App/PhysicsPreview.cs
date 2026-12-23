@@ -557,7 +557,7 @@ internal sealed class PhysicsCanvas(BodyGeometry geometry) : FrameworkElement
 
     internal Dip? VisibleCollar => ArtAnchor("CollarAnchor");
     internal Dip? ArtGrab => ArtAnchor("GrabAnchor");
-    internal Dip? TetherEnd => pose.Grab;
+    internal Dip? TetherEnd => pose.Grab.HasValue && fold is { } cloth ? ToDip(cloth.Tip) : null;
 
     private Dip? ArtAnchor(string key) => frame is { } art && pixels is not null && art.Anchors.TryGetValue(key, out var anchor)
         ? ToDip(TransformFor(art).Map(anchor)) : null;

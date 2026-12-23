@@ -64,3 +64,7 @@
 !/tools/verify_e04p21/
 !/tools/verify_e04p21/PreviewProbe.csproj
 !/tools/verify_e04p21/Program.cs
+
+!/tools/physics-audit/
+!/tools/physics-audit/PhysicsAudit.csproj
+!/tools/physics-audit/Program.cs

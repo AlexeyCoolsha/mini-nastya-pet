@@ -328,7 +328,7 @@ internal sealed partial class PhysicsPreview
     internal PhysicsTrace CreateProbeTrace(Arena bounds)
     {
         return new(PhysicsTrace.Format, PhysicsTrace.Baseline, bounds, [],
-            new(bounds.Left + bounds.Width / 2, bounds.Bottom - geometry.Foot.Y), geometry, new(), scale, new(1, 1),
+            new(bounds.Left + bounds.Width / 2, bounds.Bottom - geometry.Foot.Y), geometry, PhysicsSettings.Interactive, scale, new(1, 1),
             CanonicalHeight(), []);
     }
 
