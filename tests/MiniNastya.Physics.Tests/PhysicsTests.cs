@@ -1162,6 +1162,41 @@ public sealed class PhysicsTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(0, e.SamplePose().LegShear, 5);
     }
 
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 0)]
+    [InlineData(true, 30)]
+    [InlineData(false, 30)]
+    public void WorkAreasAllowOnlyRealSeams(bool vertical, int gap)
+    {
+        var world = WorldSnapshot.Desktop(vertical
+            ? [new(-550, -900, 400, -gap), new(-360, 0, 550, 900)]
+            : [new(-900, -450, -gap, 450), new(0, -350, 900, 550)]);
+        var axis = vertical ? new Dip(0, 1) : new Dip(1, 0);
+        using var e = new PhysicsEngine(axis * -300, world, PhysicsSettings.Interactive);
+        e.ResetClock(0);
+        var hand = e.Current.Collar.Position;
+        Assert.True(e.BeginGrab(hand));
+        for (int i = 1; i <= 420; i++)
+        {
+            var t = i / 120.0;
+            var target = hand + axis * (620 * Math.Min(t, 1));
+            Assert.True(e.SamplePointer(t, target));
+            var previous = e.Current.Center;
+            e.AdvanceTo(t, world);
+            Assert.Equal(BodyPhase.Held, e.Current.Phase);
+            Assert.Equal(target, e.SamplePose().Grab);
+            Assert.True((e.Current.Center - previous).Length < 20);
+            if (gap != 0) Assert.True(Dip.Dot(e.Current.Center, axis) < -gap);
+        }
+        if (gap == 0) Assert.True(Dip.Dot(e.Current.Center, axis) > 250);
+        Assert.True(e.Release());
+        for (int i = 421; i <= 1420; i++) e.AdvanceTo(i / 120.0, world);
+        Assert.Equal(BodyPhase.Supported, e.Current.Phase);
+        var floor = vertical ? (gap == 0 ? 900 : -gap) : (gap == 0 ? 550 : 450);
+        Assert.Equal(floor, e.Current.Foot.Position.Y, 3);
+    }
+
     private sealed class Scene : IDisposable
     {
         private readonly WorldSnapshot world;

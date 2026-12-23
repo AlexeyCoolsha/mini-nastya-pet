@@ -53,6 +53,51 @@ public sealed class WorldSnapshot
     internal const string FloorId = "$floor";
     internal const string LocalId = "$local";
     private readonly Surface[] platforms;
+    private readonly List<(Arena Area, Surface Floor)> regions = [];
+
+    // Work areas stay in a single coordinate frame for the whole drag and throw.
+    // The overlap of two touching edges creates a corridor. No rectangle bridges
+    // diagonally adjacent monitors, task bars or gaps in the virtual desktop.
+    public static WorldSnapshot Desktop(IReadOnlyList<Arena> areas, long topology = 0)
+    {
+        if (areas.Count == 0 || areas.Any(a => !a.IsValid))
+            throw new ArgumentException("Expected nonempty work areas.", nameof(areas));
+        var world = new WorldSnapshot(new(areas.Min(a => a.Left), areas.Min(a => a.Top),
+            areas.Max(a => a.Right), areas.Max(a => a.Bottom)), topology: topology);
+        if (areas.Count == 1) return world;
+        void Include(Arena rect)
+        {
+            if (rect.IsValid) world.regions.Add((rect, new(FloorId, rect.Left, rect.Right, rect.Bottom)));
+        }
+        foreach (var a in areas) Include(a);
+        foreach (var a in areas)
+        foreach (var b in areas)
+        {
+            if (Math.Abs(a.Right - b.Left) < 1e-6)
+                Include(new(a.Left, Math.Max(a.Top, b.Top), b.Right, Math.Min(a.Bottom, b.Bottom)));
+            if (Math.Abs(a.Bottom - b.Top) < 1e-6)
+                Include(new(Math.Max(a.Left, b.Left), a.Top, Math.Min(a.Right, b.Right), b.Bottom));
+        }
+        return world;
+    }
+
+    internal bool MultiDisplay => regions.Count != 0;
+    internal (Arena Area, Surface Floor) RegionAt(BodyGeometry geometry, Dip point, double angle)
+    {
+        if (!MultiDisplay) return (Bounds, Floor);
+        var best = regions[0];
+        var distance = double.PositiveInfinity;
+        foreach (var region in regions)
+        {
+            var delta = geometry.InsideBounds(region.Area, point, angle) - point;
+            var cost = Dip.Dot(delta, delta);
+            if (cost == 0) return region;
+            if (cost >= distance) continue;
+            best = region;
+            distance = cost;
+        }
+        return best;
+    }
 
     public WorldSnapshot(Arena bounds, IEnumerable<Surface>? surfaces = null, long topology = 0,
         double referenceTime = 0)

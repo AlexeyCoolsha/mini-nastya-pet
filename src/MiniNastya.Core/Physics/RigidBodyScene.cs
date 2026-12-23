@@ -18,6 +18,14 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
     internal Dip GripForce { get; private set; }
     internal bool AngularLimit { get; private set; }
     internal bool CursorLimit { get; private set; }
+    internal Dip ConstrainPose(WorldSnapshot world, Dip desired, double orientation)
+    {
+        if (desired.X - extent >= bounds.Left && desired.X + extent <= bounds.Right &&
+            desired.Y - extent >= bounds.Top && desired.Y + extent <= bounds.Bottom) return desired;
+        var area = world.MultiDisplay ? world.RegionAt(geometry, desired, orientation).Area : bounds;
+        return geometry.InsideBounds(area, desired, orientation);
+    }
+
     internal Kinematics Read() => new(center, velocity, angle, omega, quietTime < 0.35);
     internal Contact? GroundContact() => ground;
     internal Collision? StrongestHit() => hit;
@@ -52,7 +60,7 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         quietTime = 0;
     }
 
-    internal void AdjustGrip(double elapsed)
+    private void AdjustGrip(double elapsed)
     {
         var t = Math.Clamp(elapsed / transferDuration, 0, 1);
         TransferProgress = gripCorrection.Length < 1e-6 ? 1 : t * t * (3 - 2 * t);
@@ -132,13 +140,13 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
         for (int i = 0; i < settings.SubSteps; i++)
         {
             var incomingSpeed = velocity.Length;
-            var nearSupport = local is not null || !world.Platforms.IsEmpty ||
+            var nearSupport = world.MultiDisplay || local is not null || !world.Platforms.IsEmpty ||
                 center.Y + extent + settings.LinearSpeedLimit * h >= world.Bounds.Bottom;
             var bottom = nearSupport ? geometry.Extreme(center, angle, Down) : default;
             ground = null;
             if (target.HasValue)
             {
-                AdjustGrip(heldSeconds - dt + (i + 1) * h);
+                if (TransferProgress < 1) AdjustGrip(heldSeconds - dt + (i + 1) * h);
                 Pull(cursor, settings.ElasticGrip ? fastVelocity * (.25 * (1 - braking)) : speed, h);
                 if (braking > 0) BrakeOrbit(cursor, brakeWeight, h);
                 cursor += speed * h;
@@ -155,11 +163,14 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             LimitSpeed(incomingSpeed);
             center += velocity * h;
             angle += omega * h;
+            var floor = world.Floor;
+            if (world.MultiDisplay)
+                (bounds, floor) = world.RegionAt(geometry, center, angle);
             if (center.X - extent <= bounds.Left) Wall("$left", Right, bounds.Left);
             if (center.X + extent >= bounds.Right) Wall("$right", Right * -1, -bounds.Right);
             if (center.Y - extent <= bounds.Top) Wall("$ceiling", Down, bounds.Top);
             if (nearSupport || center.Y + extent >= world.Bounds.Bottom)
-                Land(world, local, bottom, time + (i + 1) * h, h);
+                Land(world, local, bottom, time + (i + 1) * h, h, floor);
             // At rest both soles support the body. A single extreme point would
             // alternate between the two soles and inject a small rocking impulse.
             if (target == null && ground is { } support &&
@@ -201,7 +212,8 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             // As the seam reaches its strain limit, damp relative to the moving hand.
             // At ordinary loads most of the inertial lag remains.
             var taut = Math.Clamp((length - TetherLength) / settings.StretchLimit, 0, 1);
-            var radialSpeed = Dip.Dot(relative - anchorVelocity.Rotate(angle) + dampingReference * (3 * taut * taut), axis);
+            var sliding = TransferProgress < 1 ? anchorVelocity.Rotate(angle) : default;
+            var radialSpeed = Dip.Dot(relative - sliding + dampingReference * (3 * taut * taut), axis);
             // Blend in dissipation across the slack boundary. No stored spring
             // energy below rest length and no singular impulse at the hand.
             var dampingWeight = radialSpeed < 0
@@ -266,10 +278,9 @@ internal sealed class RigidBodyScene(Dip start, Arena bounds, BodyGeometry geome
             Resolve(id, point, normal, depth, default, false);
     }
 
-    private void Land(WorldSnapshot world, Surface? local, Dip previous, double time, double h)
+    private void Land(WorldSnapshot world, Surface? local, Dip previous, double time, double h, Surface surface)
     {
         var point = geometry.Extreme(center, angle, Down);
-        var surface = world.Floor;
         if (local != null) Consider(local);
         foreach (var item in world.Platforms) Consider(world.At(item, time));
 

@@ -46,9 +46,10 @@ public sealed class PhysicsEngine : IDisposable
         Geometry.Validate();
         Settings = settings ?? new();
         Settings.Validate();
-        scene = new(start, world.Bounds, Geometry, Settings);
+        var region = world.RegionAt(Geometry, start, 0);
+        scene = new(start, region.Area, Geometry, Settings);
         body = scene.Read();
-        if (Bottom.Y >= world.Bounds.Bottom - 0.05)
+        if (Bottom.Y >= region.Area.Bottom - 0.05)
         {
             phase = BodyPhase.Supported;
             stage = LandingStage.Stable;
@@ -244,7 +245,8 @@ public sealed class PhysicsEngine : IDisposable
             // Keep the same presentation clock through release and bounce. Never feed prediction into simulation.
             var residual = alpha * Settings.TimeStep;
             a = Current.Angle + Current.AngularVelocity * residual;
-            p = Geometry.InsideBounds(world.Bounds, Current.Center + Current.Velocity * residual, a);
+            var predicted = Current.Center + Current.Velocity * residual;
+            p = scene.ConstrainPose(world, predicted, a);
             if (grab.HasValue && !Settings.ElasticGrip)
                 p = LimitGrip(p, a, latest.Position);
         }
@@ -431,7 +433,7 @@ public sealed class PhysicsEngine : IDisposable
 
     private double NearestY(Dip foot)
     {
-        var y = world.Bounds.Bottom;
+        var y = world.RegionAt(Geometry, body.Center, body.Angle).Area.Bottom;
         if (localSurface is { } local && local.Contains(foot.X) && local.Y >= foot.Y)
             y = Math.Min(y, local.Y);
         foreach (var source in world.Platforms)
@@ -448,12 +450,12 @@ public sealed class PhysicsEngine : IDisposable
         if (ReferenceEquals(world, snapshot))
             return;
         var topology = snapshot.Topology != world.Topology;
-        var resized = snapshot.Bounds != world.Bounds;
+        var resized = snapshot.Bounds != world.Bounds || world.MultiDisplay || snapshot.MultiDisplay;
         world = snapshot;
         if (topology || resized)
         {
             localSurface = null;
-            scene.SetBounds(world.Bounds);
+            scene.SetBounds(world.RegionAt(Geometry, body.Center, body.Angle).Area);
             body = scene.Read();
             Current = Previous = Snapshot();
         }
